@@ -1,0 +1,702 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MUZIC — your music, your way</title>
+<meta name="description" content="MUZIC is a fast, private music player for Android. Offline playback, a real equalizer and lyrics that follow. No account, no ads, no tracking SDKs.">
+<meta name="theme-color" content="#060a0c" id="theme-color">
+<meta property="og:type" content="website">
+<meta property="og:title" content="MUZIC — your music, your way">
+<meta property="og:description" content="A fast, private music player for Android. Offline, no account, no ads.">
+<meta property="og:url" content="https://Lusan-senu.github.io/muzic-site/">
+<meta property="og:image" content="https://Lusan-senu.github.io/muzic-site/assets/og-card.png">
+<meta property="og:image:width" content="1024">
+<meta property="og:image:height" content="500">
+<meta name="twitter:card" content="summary_large_image">
+<script>
+  /* Resolve the theme before the first paint so there is no flash. */
+  (function () {
+    var el = document.documentElement;
+    if (el.dataset.theme) return;
+    var saved = null;
+    try { saved = localStorage.getItem("muzic-theme"); } catch (e) {}
+    if (saved !== "light" && saved !== "dark") {
+      saved = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches
+        ? "light" : "dark";
+    }
+    el.dataset.theme = saved;
+  })();
+</script>
+<link rel="icon" href="assets/app-icon.png">
+<link rel="apple-touch-icon" href="assets/app-icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/player.css">
+<script>document.documentElement.className += " js";</script>
+</head>
+<body class="view-home" data-view="home">
+
+<a class="skip" href="#main">Skip to content</a>
+
+<!-- Decorative parallax layers -->
+<div class="orb orb-a" aria-hidden="true" data-parallax style="--speed:-0.08"></div>
+<div class="orb orb-b" aria-hidden="true" data-parallax style="--speed:-0.16"></div>
+<div class="orb orb-c" aria-hidden="true" data-parallax style="--speed:0.06"></div>
+
+<header class="site-head" id="site-head">
+  <div class="head-inner">
+    <a class="brand" href="#/">
+      <img src="assets/app-icon.png" alt="" width="30" height="30">
+      <span>MUZIC</span>
+    </a>
+    <nav class="nav" aria-label="Main">
+      <a href="#/" data-nav="home" aria-current="page">Home</a>
+      <a href="#/player" data-nav="player">Player</a>
+      <a href="#/privacy" data-nav="privacy">Privacy</a>
+    </nav>
+    <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch to light theme">
+      <svg class="ico ico-sun" viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="12" cy="12" r="4.1"/>
+        <path d="M12 2.6v2.2M12 19.2v2.2M4.4 4.4l1.6 1.6M18 18l1.6 1.6M2.6 12h2.2M19.2 12h2.2M4.4 19.6l1.6-1.6M18 6l1.6-1.6"/>
+      </svg>
+      <svg class="ico ico-moon" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M20 14.2A8.2 8.2 0 0 1 9.8 4 8.4 8.4 0 1 0 20 14.2Z"/>
+      </svg>
+    </button>
+  </div>
+</header>
+
+<!-- Floating page switcher: slides in from the bottom once the top bar
+     leaves, and stays put on the web player page. -->
+<nav class="bottom-nav" id="bottom-nav" aria-label="Page switcher">
+  <a class="bottom-nav-btn" href="#/" data-nav="home" aria-label="Home" title="Home">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M4 10.5 12 4l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19Z"/>
+      <path d="M9.5 20.5v-6h5v6"/>
+    </svg>
+  </a>
+  <a class="bottom-nav-btn" href="#/player" data-nav="player" aria-label="Web player" title="Web player">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M9 18.2V6.3l9-1.7v11.6"/>
+      <circle cx="6.7" cy="18.3" r="2.3"/>
+      <circle cx="15.7" cy="16.4" r="2.3"/>
+    </svg>
+  </a>
+  <a class="bottom-nav-btn" href="#/privacy" data-nav="privacy" aria-label="Privacy policy" title="Privacy">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M12 3.2 19 6v5.2c0 4.4-2.8 7.6-7 9.6-4.2-2-7-5.2-7-9.6V6Z"/>
+      <path d="m8.8 12 2.1 2.1 4.3-4.4"/>
+    </svg>
+  </a>
+  <button class="bottom-nav-btn theme-toggle" type="button" data-theme-toggle aria-label="Switch to light theme">
+    <svg class="ico ico-sun" viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="12" cy="12" r="4.1"/>
+      <path d="M12 2.6v2.2M12 19.2v2.2M4.4 4.4l1.6 1.6M18 18l1.6 1.6M2.6 12h2.2M19.2 12h2.2M4.4 19.6l1.6-1.6M18 6l1.6-1.6"/>
+    </svg>
+    <svg class="ico ico-moon" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M20 14.2A8.2 8.2 0 0 1 9.8 4 8.4 8.4 0 1 0 20 14.2Z"/>
+    </svg>
+  </button>
+</nav>
+
+<main id="main" tabindex="-1">
+
+  <!-- ======================================================================
+       Home
+       ====================================================================== -->
+  <div class="site-view view-home" data-view-panel="home">
+
+    <section class="hero" id="top">
+      <div class="wrap hero-inner" data-parallax style="--speed:0.10">
+        <div class="hero-copy">
+          <p class="eyebrow">Android · Offline · Private</p>
+          <h1>MUZIC</h1>
+          <p class="tagline">Your music. <span class="grad">Your way.</span></p>
+          <p class="hero-desc">A fast, private player for the songs already on your phone.</p>
+
+          <div class="hero-actions">
+            <!-- The store page does not exist until the first release. Once it is
+                 live, replace this span with:
+                 <a class="btn-store" href="https://play.google.com/store/apps/details?id=com.muzic.player">...<span>Download</span></a> -->
+            <span class="btn-store btn-soon" aria-disabled="true">
+              <svg class="store-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M3.609 1.814 13.793 12 3.609 22.186a1 1 0 0 1-.61-.92V2.734a1 1 0 0 1 .61-.92Z" opacity=".8"/>
+                <path d="M16.79 9.02 6.05 2.8l8.49 8.5 2.25-2.28Z" opacity=".9"/>
+                <path d="M16.79 14.98 6.05 21.2l8.49-8.5 2.25 2.28Z" opacity=".86"/>
+                <path d="m20.16 10.81-2.03-1.16-2.38 2.35 2.38 2.35 2.03-1.16c.98-.56.98-1.82 0-2.38Z"/>
+              </svg>
+              <span>Coming soon on Google Play</span>
+            </span>
+            <a class="btn-store btn-store-ghost" href="#/player">
+              <span>Open web player</span>
+              <span aria-hidden="true">→</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- Zune-era Metro mosaic: decorative, pure CSS. -->
+        <div class="hero-mosaic" aria-hidden="true">
+          <div class="mosaic-glow"></div>
+          <div class="mosaic-grid">
+            <span class="mosaic-tile mosaic-large">
+              <span class="mosaic-vinyl"></span>
+              <span class="mosaic-copy"><b>Midnight Drive</b><i>Now playing</i></span>
+            </span>
+            <span class="mosaic-tile mosaic-wide mosaic-accent">
+              <b>Offline</b><i>No account, no ads</i>
+            </span>
+            <span class="mosaic-tile mosaic-small mosaic-eq">
+              <span class="mosaic-bars"><i></i><i></i><i></i><i></i><i></i></span>
+              <b>EQ</b><i>10 band</i>
+            </span>
+            <span class="mosaic-tile mosaic-small mosaic-blue">
+              <b>Lyrics</b><i>In sync</i>
+            </span>
+          </div>
+          <p class="mosaic-caption">Metro tiles · Material 3 colour</p>
+        </div>
+      </div>
+    </section>
+
+    <div class="ticker" aria-hidden="true">
+      <div class="ticker-track">
+        <span>Equalizer <b>/</b> Lyrics <b>/</b> Widgets <b>/</b> Internet radio <b>/</b> Themes <b>/</b> Smart playlists <b>/</b> Listening stats <b>/</b> Backups <b>/</b></span>
+        <span>Equalizer <b>/</b> Lyrics <b>/</b> Widgets <b>/</b> Internet radio <b>/</b> Themes <b>/</b> Smart playlists <b>/</b> Listening stats <b>/</b> Backups <b>/</b></span>
+      </div>
+    </div>
+
+    <section class="section" id="features">
+      <div class="wrap">
+        <div class="section-head" data-reveal>
+          <div>
+            <p class="kicker">Features</p>
+            <h2>Everything a player<br>should be.</h2>
+          </div>
+          <p class="lede">No feeds. No subscription. Just the music you already own, handled properly —
+             with a 7-day free trial and an optional one-time unlock.</p>
+        </div>
+
+        <div class="grid">
+          <article class="cell" data-reveal>
+            <span class="num">01</span>
+            <h3>Offline first</h3>
+            <p>Plays the files already on your phone. No sign-in, no connection, no waiting for a
+               library to sync somewhere else.</p>
+          </article>
+
+          <article class="cell" data-reveal data-delay="1">
+            <span class="num">02</span>
+            <h3>Built to look good</h3>
+            <p>Material 3 with colours pulled from your album art — plus vinyl, cassette and
+               cover-flow Now Playing looks.</p>
+          </article>
+
+          <article class="cell" data-reveal data-delay="2">
+            <span class="num">03</span>
+            <h3>Real audio controls</h3>
+            <p>A ten-band equalizer with presets, bass boost, virtualizer and your own saved curves.
+               Not a toggle pretending to be one.</p>
+          </article>
+
+          <article class="cell" data-reveal data-delay="3">
+            <span class="num">04</span>
+            <h3>Lyrics that follow</h3>
+            <p>Embedded tags, local .lrc files or online lyrics, scrolling in time with the song.</p>
+          </article>
+
+          <article class="cell" data-reveal>
+            <span class="num">05</span>
+            <h3>The small things</h3>
+            <p>Home-screen widget, sleep timer, smart playlists, listening stats and backup that
+               actually restores.</p>
+          </article>
+
+          <article class="cell" data-reveal data-delay="1">
+            <span class="num">06</span>
+            <h3>Optional, honestly</h3>
+            <p>Radio, charts and artist images switch on only when you ask. Turn them off and your
+               library stays on the phone — only a small HTTPS time check with Google remains, to keep
+               the trial clock accurate.</p>
+          </article>
+        </div>
+
+        <p class="lede feature-note">Equalizer, lyrics, widgets, themes and radio are included in the
+           optional one-time unlock after the 7-day trial. Local playback stays free.</p>
+      </div>
+    </section>
+
+    <section class="band" data-reveal>
+      <div class="wrap">
+        <div class="band-copy">
+          <h2>no MUZIC account.<br>no ads.<br>no tracking SDKs.</h2>
+          <p>Your library never leaves your phone. Purchases are handled by Google Play and tied to
+             your Play account, not a MUZIC account.</p>
+        </div>
+        <a class="band-link" href="#/privacy">Read the privacy policy <span aria-hidden="true">→</span></a>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- ======================================================================
+       Web player
+       ====================================================================== -->
+  <div class="site-view player-main" data-view-panel="player" hidden>
+    <h1 class="sr-only">MUZIC web player</h1>
+
+    <section class="player-stage" aria-label="Web player">
+
+      <div class="player-toolbar">
+        <div class="toolbar-search">
+          <label class="library-search">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.2"/><path d="m15.4 15.4 4 4"/></svg>
+            <input id="search" type="search" placeholder="Search title, artist or album" autocomplete="off" spellcheck="false">
+          </label>
+          <p class="library-count" id="library-count">0 tracks</p>
+        </div>
+
+        <div class="toolbar-actions">
+          <button class="btn-player btn-player-primary" type="button" data-add-files>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            Add files
+          </button>
+          <button class="btn-player btn-player-ghost" type="button" data-add-folder>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 7.5h6l1.6 2h9.4v8.5a1.5 1.5 0 0 1-1.5 1.5H5a1.5 1.5 0 0 1-1.5-1.5Z"/><path d="M3.5 7.5V5.6A1.6 1.6 0 0 1 5.1 4h4.2l1.6 2h7.5a1.6 1.6 0 0 1 1.6 1.5"/></svg>
+            Add folder
+          </button>
+          <button class="library-clear" id="clear-library" type="button">Clear</button>
+        </div>
+      </div>
+
+      <p class="import-status" id="import-status" hidden aria-live="polite"></p>
+
+      <div class="reconnect" id="reconnect" hidden role="status">
+        <span id="reconnect-text">Your music folder is saved. Allow access once to play it.</span>
+        <button type="button" id="reconnect-btn">Reconnect</button>
+      </div>
+
+      <div class="player-body">
+        <section class="empty-state" id="empty-state" aria-labelledby="empty-title">
+          <span class="empty-glyph" aria-hidden="true">♪</span>
+          <h2 id="empty-title">Your library is empty</h2>
+          <p>Add files or a folder from the top right. Folders are linked in place, never copied.</p>
+          <p class="empty-note" id="empty-note" hidden>This browser can't remember folders between visits, so music added here lasts until the tab closes. Chrome, Edge and Opera keep it linked.</p>
+          <p class="empty-status" id="empty-status" hidden aria-live="polite"></p>
+        </section>
+
+        <section class="library-view" id="library-view" hidden aria-label="Your local library">
+          <div class="grid-wrap" id="grid-wrap" tabindex="0" role="listbox"
+               aria-label="Album covers. Use the arrow keys to browse, Enter to play.">
+            <div class="album-grid" id="album-grid" role="presentation"></div>
+          </div>
+
+          <ul class="track-list" id="track-list" hidden aria-label="Tracks on this album"></ul>
+
+          <div class="flow-caption">
+            <div class="flow-text">
+              <h3 id="flow-title"></h3>
+              <p id="flow-artist"></p>
+            </div>
+            <div class="flow-side">
+              <p class="flow-storage" id="flow-storage"></p>
+              <button class="flow-tracks-btn" id="flow-tracks-btn" type="button"
+                      aria-expanded="false" aria-controls="track-list" hidden>Tracks</button>
+            </div>
+          </div>
+          <div class="grid-empty" id="grid-empty" hidden>
+            <strong>No matches</strong>
+            <span>Try a different title, artist or album.</span>
+          </div>
+        </section>
+      </div>
+
+    </section>
+
+    <!-- Player page dock: the same floating player idea as the mini player,
+         with centred song info and a compact control row. -->
+    <section class="player-dock" id="player-dock" aria-label="Now playing">
+      <div class="player-dock-inner">
+        <div class="dock-head">
+          <span class="dock-art" id="dock-art">
+            <img id="dock-art-img" alt="" hidden>
+            <span class="dock-initial" id="dock-initial" aria-hidden="true">♪</span>
+          </span>
+          <p class="dock-album" id="dock-album">MUZIC</p>
+          <h2 class="dock-title" id="dock-title">Choose a track</h2>
+          <p class="dock-artist" id="dock-artist">Add music to begin</p>
+        </div>
+
+        <div class="dock-progress">
+          <input class="seek" id="dock-seek" type="range" min="0" max="1000" value="0" step="1"
+                 aria-label="Seek through the current track" disabled>
+          <div class="dock-time" aria-hidden="true">
+            <span id="dock-current">0:00</span>
+            <span id="dock-total">0:00</span>
+          </div>
+        </div>
+
+        <div class="dock-controls" aria-label="Playback controls">
+          <button class="dock-btn dock-small" id="dock-shuffle" type="button" aria-label="Shuffle off" aria-pressed="false" title="Shuffle">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3.2c4.4 0 5.2 10 9.6 10H20"/><path d="m17.4 14.4 2.6 2.6-2.6 2.6"/><path d="M4 17h3.2c1.5 0 2.6-1.2 3.6-2.7"/><path d="M13.2 9.7C14.2 8.2 15.3 7 16.8 7H20"/><path d="m17.4 4.4 2.6 2.6-2.6 2.6"/></svg>
+          </button>
+
+          <button class="dock-btn dock-step" id="dock-previous" type="button" aria-label="Previous track">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 5v14"/><path d="m18 6.5-9 5.5 9 5.5Z"/></svg>
+          </button>
+
+          <button class="dock-btn dock-play" id="dock-play" type="button" aria-label="Play">
+            <svg class="icon-play" viewBox="0 0 24 24" aria-hidden="true"><path d="m8.2 5.4 10.4 6.6-10.4 6.6Z"/></svg>
+            <svg class="icon-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5v14M15.5 5v14"/></svg>
+          </button>
+
+          <button class="dock-btn dock-step" id="dock-next" type="button" aria-label="Next track">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.5 5v14"/><path d="m6 6.5 9 5.5-9 5.5Z"/></svg>
+          </button>
+
+          <button class="dock-btn dock-small dock-repeat" id="dock-repeat" type="button" aria-label="Repeat off" aria-pressed="false" title="Repeat">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 4.5h1.5A2.5 2.5 0 0 1 21 7v3a2.5 2.5 0 0 1-2.5 2.5H4"/><path d="m7 9-3 3 3 3"/><path d="M7 20.5H5.5A2.5 2.5 0 0 1 3 18v-3a2.5 2.5 0 0 1 2.5-2.5H20"/><path d="m17 16 3-3-3-3"/></svg>
+            <span class="repeat-one" aria-hidden="true">1</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- ======================================================================
+       Privacy policy
+       ====================================================================== -->
+  <div class="site-view view-privacy" data-view-panel="privacy" hidden>
+
+    <div class="doc-head">
+      <div class="wrap">
+        <p class="kicker">MUZIC · Android</p>
+        <h1>Privacy policy</h1>
+        <div class="doc-meta">
+          <span>Last updated <b>6 December 2026</b></span>
+          <span>Applies to <b>MUZIC 1.0</b></span>
+          <span>Developer <b>MUZIC</b></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="wrap doc-body">
+
+      <nav class="toc" aria-label="Contents">
+        <span class="k">Contents</span>
+        <ol>
+          <li><a href="#scope">Scope</a></li>
+          <li><a href="#on-device">Data on your device</a></li>
+          <li><a href="#permissions">Permissions</a></li>
+          <li><a href="#third-parties">Online services</a></li>
+          <li><a href="#purchases">Purchases &amp; trial</a></li>
+          <li><a href="#not-collected">What we don't do</a></li>
+          <li><a href="#sharing">Data sharing</a></li>
+          <li><a href="#deletion">Retention &amp; deletion</a></li>
+          <li><a href="#children">Children</a></li>
+          <li><a href="#security">Security</a></li>
+          <li><a href="#changes">Changes</a></li>
+          <li><a href="#contact">Contact</a></li>
+        </ol>
+      </nav>
+
+      <article class="prose">
+
+        <div class="summary">
+          <p><strong>The short version:</strong> MUZIC is a local music player. It reads the audio files on
+          your phone so it can play them. There are no MUZIC accounts, no ads, no analytics and no server
+          that stores your library. A 7-day trial and an optional one-time unlock are processed by Google
+          Play; the app receives only entitlement status, never your payment details. A few optional
+          features send a song title or a search term to public metadata services — they are listed below.</p>
+        </div>
+
+        <section id="scope">
+          <h2><span class="n">01</span>Who this policy is for</h2>
+          <p>This policy covers the MUZIC Android application and the web player on this website
+          (“MUZIC”, “the app”, “we”). It explains what the app reads, what it sends over the internet, and
+          the choices you have. By installing and using MUZIC you agree to the practices described here.</p>
+        </section>
+
+        <section id="on-device">
+          <h2><span class="n">02</span>Data stored on your device</h2>
+          <p>MUZIC keeps the following information <strong>only on your device</strong>:</p>
+          <ul>
+            <li>Your local audio files and their metadata — title, artist, album, artwork — read through
+              Android's MediaStore so the app can build your library.</li>
+            <li>Your playlists, favourites, play history, settings and listening statistics, stored in a
+              local database and app preferences.</li>
+            <li>An optional local profile (display name, handle, bio and photo) and any custom artist,
+              playlist-cover or theme background images you choose. These stay in the app's private
+              storage unless you export a backup or share them.</li>
+            <li>The start time and status of your 7-day trial and one-time purchase entitlement. Payment
+              details never reach the app — Google Play handles them (see section 05).</li>
+            <li>Error and crash logs written to the app's own private storage so problems can be diagnosed.
+              MUZIC never uploads them, and they are excluded from Android's cloud backup.</li>
+          </ul>
+          <p>None of this is transmitted to us. We do not operate a user database, and there is no account
+          to create. If you have Android's system backup enabled, the operating system may include some
+          app data in your Google backup according to your device settings; that backup is controlled by
+          Android, not by MUZIC.</p>
+          <p>The web player on this website is local-only: it reads the audio files you pick in the browser
+          and stores its library index, cover thumbnails and theme choice in your browser's storage on
+          your device. Nothing is uploaded.</p>
+        </section>
+
+        <section id="permissions">
+          <h2><span class="n">03</span>Permissions the app asks for</h2>
+          <div class="table-wrap">
+            <table>
+              <tr><th scope="col">Permission</th><th scope="col">Why it is needed</th></tr>
+              <tr>
+                <td>Read audio / media</td>
+                <td>To find and play the music files stored on your device.</td>
+              </tr>
+              <tr>
+                <td>Edit tags / save lyrics</td>
+                <td>When you save a change into a song, Android asks you to allow MUZIC to modify that file
+                  (Android 10 and later; Android 8–9 use the legacy storage permission instead). MUZIC only
+                  queries audio files. It does not scan your documents, photos or videos. It can open an
+                  image or folder only when you pick it yourself with Android's system picker — for example
+                  artwork, a theme background or a backup location. Denying access leaves editing
+                  unavailable; playback still works.</td>
+              </tr>
+              <tr>
+                <td>Notifications</td>
+                <td>So playback controls and the mini-player appear while the app is in the background.</td>
+              </tr>
+              <tr>
+                <td>Internet &amp; network state</td>
+                <td>For the optional online features in section 04, Google Play purchases (section 05), and
+                  a small HTTPS time check used to keep the trial clock accurate.</td>
+              </tr>
+              <tr>
+                <td>Vibrate</td>
+                <td>Haptic feedback for playback controls and gestures. No sensor data is read or stored.</td>
+              </tr>
+              <tr>
+                <td>Google Play billing</td>
+                <td>Only to offer and restore the optional one-time unlock. Google Play handles the payment;
+                  MUZIC receives only entitlement status (see section 05).</td>
+              </tr>
+              <tr>
+                <td>Foreground service, wake lock, audio settings</td>
+                <td>To keep audio playing with the screen off, and to run the equalizer and audio effects.</td>
+              </tr>
+              <tr>
+                <td>Set wallpaper</td>
+                <td>Only if you choose to set album artwork as your wallpaper.</td>
+              </tr>
+            </table>
+          </div>
+          <p>You can review or revoke any permission in Android <strong>Settings → Apps → MUZIC →
+          Permissions</strong>.</p>
+        </section>
+
+        <section id="third-parties">
+          <h2><span class="n">04</span>Optional online features and third-party services</h2>
+          <p>MUZIC works fully offline. When you use an online feature, the app may send a song title,
+          artist name, album name or a search term to one of the providers below, so it can return the
+          information you asked for:</p>
+          <div class="table-wrap">
+            <table>
+              <tr><th scope="col">Service</th><th scope="col">Used for</th></tr>
+              <tr><td>Deezer</td><td>Music charts, artist images and related artists</td></tr>
+              <tr><td>Apple iTunes, MusicBrainz, Cover Art Archive</td><td>Artwork and matching tags to your files</td></tr>
+              <tr><td>LRCLIB, NetEase</td><td>Song lyrics</td></tr>
+              <tr><td>Wikimedia / Wikidata</td><td>Artist images and background information</td></tr>
+              <tr><td>Radio Browser</td><td>Internet radio station directory and audio streams</td></tr>
+              <tr><td>CARTO</td><td>Map tiles for the radio globe</td></tr>
+            </table>
+          </div>
+          <p>These requests contain the song title, artist, album or search term the feature needs, plus
+          what any internet request carries — such as your IP address and basic device/network information.
+          We do not sell your data, we do not build a profile of you, and the app contains
+          <strong>no advertising and no analytics SDKs</strong>. Each provider handles the request under its
+          own privacy policy.</p>
+          <p>MUZIC also makes a small HTTPS request to Google
+          (<code>google.com/generate_204</code>) to read the current time for the trial clock. It sends no
+          library, account or payment data. Like any internet request, Google sees your IP address. Google
+          Play processes purchases as described in section 05.</p>
+          <p>Internet radio streams are supplied by third-party stations and some still use plain HTTP, so
+          radio audio may not be encrypted in transit; the Radio screen has an HTTPS-only filter. MUZIC's
+          requests to the metadata providers listed above are HTTPS-only. If you prefer to avoid
+          unencrypted streams, use the HTTPS-only filter or don't use radio — the core player needs no
+          network access.</p>
+        </section>
+
+        <section id="purchases">
+          <h2><span class="n">05</span>Purchases, the trial and Google Play</h2>
+          <p>MUZIC includes a 7-day trial and an optional one-time in-app purchase that unlocks Pro
+          features. All payments are processed by Google Play. We never receive or store your card
+          number, billing address or other payment details. The app receives only the purchase result —
+          whether the one-time product is owned — and a purchase token that it passes back to Google Play
+          to verify and acknowledge the purchase.</p>
+          <p>The trial start time, the purchase/entitlement status and the last time the entitlement was
+          verified are stored only on your device. Restoring a purchase uses the Google account signed in
+          to the Play Store; MUZIC itself has no account system and no server. Google's handling of your
+          payment and Play account data is governed by Google's Privacy Policy.</p>
+        </section>
+
+        <section id="not-collected">
+          <h2><span class="n">06</span>What we do not do</h2>
+          <ul>
+            <li>We do not require or offer user accounts.</li>
+            <li>We do not transmit your name, email address or phone number, and we do not ask for them.
+              Any profile details you enter are stored locally (see section 02).</li>
+            <li>We do not upload your music library, playlists or listening history.</li>
+            <li>We do not show ads or use advertising identifiers.</li>
+            <li>We do not use analytics or crash-reporting SDKs.</li>
+            <li>We do not sell or rent personal data.</li>
+          </ul>
+        </section>
+
+        <section id="sharing">
+          <h2><span class="n">07</span>Data sharing</h2>
+          <p>Google Play processes purchases and payment data as described in section 05; we receive only
+          the purchase result. Apart from that and the optional requests described in section 04, MUZIC
+          does not share data with anyone. Data leaves your device only when you choose to export or
+          share it yourself — for example, exporting a playlist or a backup file.</p>
+        </section>
+
+        <section id="deletion">
+          <h2><span class="n">08</span>Retention and deleting your data</h2>
+          <p>Because everything is stored locally, you stay in control:</p>
+          <ul>
+            <li><strong>In the app:</strong> delete playlists, history, statistics and other entries from
+              their respective screens.</li>
+            <li><strong>Android settings:</strong> Settings → Apps → MUZIC → Storage → Clear data removes
+              everything the app has stored.</li>
+            <li><strong>Uninstalling</strong> the app removes its local database and preferences.</li>
+          </ul>
+          <p>We hold no server-side copy of your data, so there is nothing for us to delete on our side. If
+          you believe we hold information about you, email
+          <strong>themuzicapp@gmail.com</strong> and we will respond within 30 days.</p>
+          <p>Purchase records are held by Google Play, not by us; manage them through your Google account.</p>
+        </section>
+
+        <section id="children">
+          <h2><span class="n">09</span>Children</h2>
+          <p>MUZIC is a general-purpose music player and is not directed at children under 13. We do not
+          knowingly collect information from children, because we do not collect personal information from
+          anyone.</p>
+        </section>
+
+        <section id="security">
+          <h2><span class="n">10</span>Security</h2>
+          <p>Your library stays inside the app's private storage and the Android media database. MUZIC's
+          calls to metadata providers are HTTPS-only; radio audio may use HTTP as described in section 04.
+          No method of transmission or storage is perfectly secure, but because we do not hold your data
+          on a server, there is no central store of your information to breach.</p>
+        </section>
+
+        <section id="changes">
+          <h2><span class="n">11</span>Changes to this policy</h2>
+          <p>If the app's data practices change, this page will be updated and the “Last updated” date at
+          the top will change. Significant changes will also be noted in the app's release notes.</p>
+        </section>
+
+        <section id="contact">
+          <h2><span class="n">12</span>Contact</h2>
+          <div class="contact-card">
+            <p><strong>Email:</strong> <a href="mailto:themuzicapp@gmail.com">themuzicapp@gmail.com</a></p>
+            <p><strong>Developer:</strong> MUZIC</p>
+          </div>
+        </section>
+
+      </article>
+    </div>
+
+  </div>
+
+</main>
+
+<footer class="site-foot">
+  <div class="wrap foot-inner">
+    <a class="brand" href="#/">
+      <img src="assets/app-icon.png" alt="" width="24" height="24">
+      <span>MUZIC</span>
+    </a>
+    <nav aria-label="Footer">
+      <a href="#/">Home</a>
+      <a href="#/player">Web player</a>
+      <a href="#/privacy">Privacy policy</a>
+      <a href="mailto:themuzicapp@gmail.com">Contact</a>
+    </nav>
+    <span>&copy; <span id="year">2026</span> MUZIC</span>
+  </div>
+</footer>
+
+<!-- Compact player shown on the home and privacy views while music plays. -->
+<div class="mini-player" id="mini-player" hidden>
+  <button class="mini-open" id="mini-open" type="button" aria-label="Open the full player">
+    <span class="mini-art">
+      <img id="mini-art" alt="" hidden>
+      <span class="mini-initial" id="mini-initial" aria-hidden="true">♪</span>
+    </span>
+    <span class="mini-copy">
+      <strong id="mini-title">Choose a track</strong>
+      <span id="mini-artist">MUZIC</span>
+    </span>
+  </button>
+  <span class="mini-controls">
+    <button class="mini-button" id="mini-play" type="button" aria-label="Play">
+      <svg class="icon-play" viewBox="0 0 24 24" aria-hidden="true"><path d="m8.2 5.4 10.4 6.6-10.4 6.6Z"/></svg>
+      <svg class="icon-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5v14M15.5 5v14"/></svg>
+    </button>
+    <button class="mini-button" id="mini-next" type="button" aria-label="Next track">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.5 5v14"/><path d="m6 6.5 9 5.5-9 5.5Z"/></svg>
+    </button>
+  </span>
+  <span class="mini-progress" aria-hidden="true"><span id="mini-fill"></span></span>
+</div>
+
+<div class="drop-overlay" id="drop-overlay" hidden>
+  <div class="drop-card">
+    <span class="drop-ring" aria-hidden="true">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V5"/><path d="m7.5 9.5 4.5-4.5 4.5 4.5"/><path d="M5 15v3.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V15"/></svg>
+    </span>
+    <strong>Drop your music</strong>
+    <span>Songs or folders — they stay on this device.</span>
+  </div>
+</div>
+
+<div class="toast-region" id="toasts" aria-live="polite" aria-atomic="false"></div>
+
+<input id="file-input" type="file" accept="audio/*,.mp3,.m4a,.aac,.flac,.ogg,.oga,.opus,.wav,.aif,.aiff,.alac" multiple hidden>
+<input id="folder-input" type="file" accept="audio/*,.mp3,.m4a,.aac,.flac,.ogg,.oga,.opus,.wav,.aif,.aiff,.alac" webkitdirectory directory multiple hidden>
+<audio id="audio" preload="metadata"></audio>
+
+<script src="assets/app.js" defer></script>
+<script src="assets/player/store.js" defer></script>
+<script src="assets/player/metadata.js" defer></script>
+<script src="assets/player/library.js" defer></script>
+<script src="assets/player/audio-engine.js" defer></script>
+<script src="assets/player/coverflow.js" defer></script>
+<script src="assets/player/player-app.js" defer></script>
+<script src="assets/router.js" defer></script>
+<script>
+  /* The skip link must not change the hash: the router would read #main as an
+     unknown route and reload the home view. Focus the target directly. */
+  (function () {
+    var skip = document.querySelector(".skip");
+    var main = document.getElementById("main");
+    if (!skip || !main) return;
+    skip.addEventListener("click", function (event) {
+      event.preventDefault();
+      main.focus();
+      if (main.scrollIntoView) main.scrollIntoView();
+    });
+  })();
+</script>
+<script>
+  /* Cache the site so the player opens with no connection. Music is never
+     cached: it is read straight from your own files. */
+  if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
+    window.addEventListener("load", function () {
+      navigator.serviceWorker.register("sw.js").catch(function () {});
+    });
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+_test-audio/
+.DS_Store
+*.log
+.env
+.env.*
+node_modules/
+.idea/
+*.tmp
+Thumbs.db
