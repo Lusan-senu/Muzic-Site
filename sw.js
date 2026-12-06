@@ -3,16 +3,22 @@
    is never touched here: tracks are read from the visitor's disk through the
    File System Access API, so they cost no cache space. Bump VERSION when you
    publish changes, and the old cache is dropped on the next visit. */
-const VERSION = "muzic-shell-v2";
+const VERSION = "muzic-shell-v18";
 
 const SHELL = [
   "./",
   "index.html",
   "player.html",
+  "radio.html",
   "privacy.html",
+  "terms.html",
   "manifest.webmanifest",
   "assets/style.css",
   "assets/player.css",
+  "assets/radio.css",
+  "assets/vendor/maplibre-gl.css",
+  "assets/vendor/maplibre-gl.js",
+  "assets/vendor/maplibre-gl.LICENSE.txt",
   "assets/app.js",
   "assets/router.js",
   "assets/app-icon.png",
@@ -24,7 +30,13 @@ const SHELL = [
   "assets/player/library.js",
   "assets/player/audio-engine.js",
   "assets/player/coverflow.js",
-  "assets/player/player-app.js"
+  "assets/player/player-app.js",
+  "assets/radio/radio-api.js",
+  "assets/radio/radio-store.js",
+  "assets/radio/radio-time.js",
+  "assets/radio/radio-audio.js",
+  "assets/radio/radio-globe.js",
+  "assets/radio/radio-app.js"
 ];
 
 self.addEventListener("install", (event) => {

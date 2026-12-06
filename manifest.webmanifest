@@ -1,7 +1,7 @@
 {
-  "name": "MUZIC web player",
+  "name": "MUZIC — player & live radio",
   "short_name": "MUZIC",
-  "description": "Play the music on your device. Files stay on your disk.",
+  "description": "Play the music on your device and explore live radio from around the world. Files stay on your disk.",
   "id": "./",
   "start_url": "./index.html#/player",
   "scope": "./",
@@ -12,5 +12,19 @@
     { "src": "assets/app-icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "assets/app-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
     { "src": "assets/app-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    {
+      "name": "Web player",
+      "short_name": "Player",
+      "url": "./index.html#/player",
+      "icons": [{ "src": "assets/app-icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Live radio",
+      "short_name": "Radio",
+      "url": "./index.html#/radio",
+      "icons": [{ "src": "assets/app-icon-192.png", "sizes": "192x192" }]
+    }
   ]
 }

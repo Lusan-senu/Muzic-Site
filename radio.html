@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MUZIC — live radio</title>
+<meta name="theme-color" content="#060a0c" id="theme-color">
+<script>
+  (function () {
+    var el = document.documentElement;
+    var saved = null;
+    try { saved = localStorage.getItem("muzic-theme"); } catch (error) {}
+    if (saved !== "light" && saved !== "dark") {
+      saved = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches
+        ? "light" : "dark";
+    }
+    el.dataset.theme = saved;
+    window.location.replace("index.html#/radio");
+  })();
+</script>
+<meta http-equiv="refresh" content="0;url=index.html#/radio">
+<style>
+  html { background: #060a0c; }
+  html[data-theme="light"] { background: #f6faf8; }
+  body { margin: 0; min-height: 100vh; }
+</style>
+</head>
+<body>
+<noscript><p style="font:16px system-ui;padding:24px"><a href="index.html#/radio">Open MUZIC live radio</a></p></noscript>
+</body>
+</html>

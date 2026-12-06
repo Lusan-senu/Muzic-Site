@@ -66,14 +66,16 @@
   var applyChrome = function () {
     var view = document.body.dataset.view || "home";
     var isPlayer = view === "player";
+    var isRadio = view === "radio";
     var atTop = window.scrollY < 60;
     var hasMini = !!mini && !mini.hidden;
+    var hasRadio = document.body.classList.contains("has-radio");
 
     /* The top pill only exists while the page is at the top. The bottom
        switcher takes over after scrolling, and is always available on the
-       player page (which has no top bar at all). */
-    var showTop = !isPlayer && atTop;
-    var showBottom = isPlayer || !atTop || hasMini;
+       player and radio pages (which have no top bar at all). */
+    var showTop = !isPlayer && !isRadio && atTop;
+    var showBottom = isPlayer || isRadio || !atTop || hasMini || hasRadio;
 
     if (head) head.classList.toggle("is-hidden", !showTop);
     if (bottomNav) bottomNav.classList.toggle("is-visible", showBottom);
@@ -119,6 +121,7 @@
   window.addEventListener("resize", applyChrome, { passive: true });
   document.addEventListener("muzic:route", applyChrome);
   window.addEventListener("muzic:minichange", applyChrome);
+  window.addEventListener("muzic:radiochange", applyChrome);
   onScroll();
 
   /* ---- Reveal on first view ----------------------------------------------- */

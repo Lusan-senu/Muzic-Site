@@ -1,7 +1,7 @@
-/* MUZIC site — hash router for the three views.
-   The landing page, player and privacy policy live in one document so audio
-   keeps playing and the theme never has to be re-applied between pages.
-   player.html and privacy.html redirect here so old links keep working. */
+/* MUZIC site — hash router for the views.
+   The landing page, player, privacy policy and terms live in one document so
+   audio keeps playing and the theme never has to be re-applied between pages.
+   player.html, privacy.html and terms.html redirect here so direct links work. */
 (function (global) {
   "use strict";
 
@@ -20,10 +20,20 @@
       title: "MUZIC — web player",
       description: "Play the music on your device in a local-first web player. Album covers scroll in 3D, files never leave your browser."
     },
+    radio: {
+      hash: "#/radio",
+      title: "MUZIC — live radio",
+      description: "Explore live radio stations from around the world on an interactive globe. Search by genre, country or language. Free, no account."
+    },
     privacy: {
       hash: "#/privacy",
       title: "Privacy Policy — MUZIC",
       description: "How the MUZIC Android music player handles your data, the permissions it asks for, and the third-party services it can talk to."
+    },
+    terms: {
+      hash: "#/terms",
+      title: "Terms of Service — MUZIC",
+      description: "The rules for using the MUZIC Android music player, including the trial, the one-time unlock and third-party services."
     }
   };
 
@@ -33,7 +43,7 @@
 
   function routeFromHash(hash) {
     var path = String(hash || "").replace(/^#\/?/, "").split(/[/?]/)[0].toLowerCase();
-    if (path === "player" || path === "privacy") return path;
+    if (path === "player" || path === "privacy" || path === "radio" || path === "terms") return path;
     return "home";
   }
 
@@ -42,7 +52,7 @@
     if (hash.indexOf("#/") === 0) return true;
     /* Older links used #player / #privacy without the slash. */
     var bare = hash.replace(/^#/, "").toLowerCase();
-    return bare === "player" || bare === "privacy";
+    return bare === "player" || bare === "privacy" || bare === "radio" || bare === "terms";
   }
 
   function panelFor(view) {
@@ -76,8 +86,10 @@
     document.body.dataset.view = target;
     document.body.classList.toggle("view-home", target === "home");
     document.body.classList.toggle("view-player", target === "player");
-    document.body.classList.toggle("view-privacy", target === "privacy");
+    document.body.classList.toggle("view-radio", target === "radio");
+    document.body.classList.toggle("view-privacy", target === "privacy" || target === "terms");
     document.body.classList.toggle("player-page", target === "player");
+    document.body.classList.toggle("radio-page", target === "radio");
 
     document.querySelectorAll("[data-view-panel]").forEach(function (panel) {
       panel.hidden = panel.dataset.viewPanel !== target;

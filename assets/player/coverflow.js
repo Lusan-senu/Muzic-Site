@@ -46,6 +46,7 @@
       this.scrollStep = 70; /* scroll distance for one album */
       this.angle = 78;     /* degrees a slab is turned edge-on */
       this.reach = 12;
+      this.lift = 0;       /* upward offset so the flow hugs the top */
 
       this._frame = 0;
       this._range = [0, -1];
@@ -197,13 +198,24 @@
       var height = this.viewport.clientHeight;
       if (width < 2 || height < 2) return;
 
-      var size = clamp(Math.min(height * 0.8, width * 0.56), 110, 480);
+      var size = clamp(Math.min(height * 0.65, width * 0.5), 100, 420);
       this.size = size;
       this.thick = clamp(size * 0.034, 7, 17);
-      this.step = clamp(size * 0.2, 26, 96);
+      this.step = clamp(size * 0.2, 24, 84);
       this.open = size * 0.6;
-      this.scrollStep = Math.max(46, this.step * 1.5);
+      this.scrollStep = Math.max(42, this.step * 1.5);
       this.reach = clamp(Math.ceil(width / 2 / this.step) + 3, 6, 40);
+
+      /* Pull the covers toward the top of the viewport. The empty band that
+         used to sit above the flow is reclaimed, and the caption below is
+         lifted over the now-empty lower part of the flow viewport. */
+      this.lift = Math.max(0, height / 2 - size / 2 - 48);
+      var bottomGap = Math.max(0, height / 2 - size / 2 + this.lift);
+      var captionLift = Math.max(0, bottomGap - 24);
+      var libraryView = this.viewport.parentElement;
+      if (libraryView) {
+        libraryView.style.setProperty("--flow-caption-lift", captionLift.toFixed(1) + "px");
+      }
 
       var style = this.stage.style;
       style.setProperty("--cover", Math.round(size) + "px");
@@ -336,7 +348,7 @@
       var z = focus * this.size * 0.16;
       var scale = 1 + focus * 0.04;
       var turn = this.angle * near * -sign; /* left slabs turn one way, right the other */
-      return "translate3d(" + x.toFixed(1) + "px,0," + z.toFixed(1) + "px) rotateY(" +
+      return "translate3d(" + x.toFixed(1) + "px," + (-this.lift).toFixed(1) + "px," + z.toFixed(1) + "px) rotateY(" +
         (turn).toFixed(2) + "deg) scale(" + scale.toFixed(3) + ")";
     }
 

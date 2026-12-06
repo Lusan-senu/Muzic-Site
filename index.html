@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' blob: https://*.api.radio-browser.info https://basemaps.cartocdn.com https://*.basemaps.cartocdn.com; manifest-src 'self'; worker-src 'self' blob:; child-src 'self' blob:">
 <title>MUZIC — your music, your way</title>
 <meta name="description" content="MUZIC is a fast, private music player for Android. Offline playback, a real equalizer and lyrics that follow. No account, no ads, no tracking SDKs.">
 <meta name="theme-color" content="#060a0c" id="theme-color">
@@ -33,9 +35,33 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="assets/style.css">
 <link rel="stylesheet" href="assets/player.css">
+<link rel="stylesheet" href="assets/vendor/maplibre-gl.css">
+<link rel="stylesheet" href="assets/radio.css">
 <script>document.documentElement.className += " js";</script>
 </head>
 <body class="view-home" data-view="home">
+
+<svg class="svg-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+  <symbol id="i-radio" viewBox="0 0 24 24">
+    <circle cx="12" cy="12" r="2.1"/>
+    <path d="M7.9 7.9a5.8 5.8 0 0 0 0 8.2M16.1 16.1a5.8 5.8 0 0 0 0-8.2M5.1 5.1a9.8 9.8 0 0 0 0 13.8M18.9 18.9a9.8 9.8 0 0 0 0-13.8"/>
+  </symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="m8.2 5.4 10.4 6.6-10.4 6.6Z"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8.5 5v14M15.5 5v14"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="1.2"/></symbol>
+  <symbol id="i-heart" viewBox="0 0 24 24"><path d="M20.4 8.6c0 4.6-8.4 10-8.4 10s-8.4-5.4-8.4-10A4.4 4.4 0 0 1 12 6.1a4.4 4.4 0 0 1 8.4 2.5Z"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.2"/><path d="m15.4 15.4 4 4"/></symbol>
+  <symbol id="i-filter" viewBox="0 0 24 24"><path d="M4 7h16M7 12h10M10 17h4"/><circle cx="8" cy="7" r="1.8"/><circle cx="15" cy="12" r="1.8"/><circle cx="12" cy="17" r="1.8"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="m6.5 6.5 11 11M17.5 6.5l-11 11"/></symbol>
+  <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-8.5 8.5"/><path d="M18 14v4.5A1.5 1.5 0 0 1 16.5 20h-11A1.5 1.5 0 0 1 4 18.5v-11A1.5 1.5 0 0 1 5.5 6H10"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><circle cx="18" cy="5.5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="18.5" r="2.5"/><path d="m8.2 10.8 7.6-4M8.2 13.2l7.6 4"/></symbol>
+  <symbol id="i-timer" viewBox="0 0 24 24"><circle cx="12" cy="13" r="7.2"/><path d="M12 9.2V13l2.4 1.6M9.5 3h5M12 3v2.8"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M19.5 8.5A8 8 0 1 0 20 15"/><path d="M20 4v5h-5"/></symbol>
+  <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="11" height="12" rx="1.6"/><path d="M16 8V5.6A1.6 1.6 0 0 0 14.4 4H5.6A1.6 1.6 0 0 0 4 5.6v9.8A1.6 1.6 0 0 0 5.6 17H8"/></symbol>
+  <symbol id="i-previous" viewBox="0 0 24 24"><path d="M6.5 5v14"/><path d="m18 6.5-9 5.5 9 5.5Z"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="M17.5 5v14"/><path d="m6 6.5 9 5.5-9 5.5Z"/></symbol>
+</svg>
 
 <a class="skip" href="#main">Skip to content</a>
 
@@ -53,6 +79,7 @@
     <nav class="nav" aria-label="Main">
       <a href="#/" data-nav="home" aria-current="page">Home</a>
       <a href="#/player" data-nav="player">Player</a>
+      <a href="#/radio" data-nav="radio">Radio</a>
       <a href="#/privacy" data-nav="privacy">Privacy</a>
     </nav>
     <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch to light theme">
@@ -81,6 +108,13 @@
       <path d="M9 18.2V6.3l9-1.7v11.6"/>
       <circle cx="6.7" cy="18.3" r="2.3"/>
       <circle cx="15.7" cy="16.4" r="2.3"/>
+    </svg>
+  </a>
+  <a class="bottom-nav-btn" href="#/radio" data-nav="radio" aria-label="Live radio" title="Live radio">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="12" cy="12" r="1.9"/>
+      <path d="M8.2 8.2a5.4 5.4 0 0 0 0 7.6M15.8 15.8a5.4 5.4 0 0 0 0-7.6"/>
+      <path d="M5.6 5.6a9.1 9.1 0 0 0 0 12.8M18.4 18.4a9.1 9.1 0 0 0 0-12.8"/>
     </svg>
   </a>
   <a class="bottom-nav-btn" href="#/privacy" data-nav="privacy" aria-label="Privacy policy" title="Privacy">
@@ -130,6 +164,10 @@
             </span>
             <a class="btn-store btn-store-ghost" href="#/player">
               <span>Open web player</span>
+              <span aria-hidden="true">→</span>
+            </a>
+            <a class="btn-store btn-store-ghost" href="#/radio">
+              <span>Live radio</span>
               <span aria-hidden="true">→</span>
             </a>
           </div>
@@ -247,26 +285,38 @@
 
     <section class="player-stage" aria-label="Web player">
 
-      <div class="player-toolbar">
-        <div class="toolbar-search">
-          <label class="library-search">
+      <div class="player-fab-rail" aria-label="Library actions">
+        <div class="fab-search" id="fab-search-wrap">
+          <div class="library-search fab-search-field" id="fab-search-field" role="search" inert aria-hidden="true">
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.2"/><path d="m15.4 15.4 4 4"/></svg>
-            <input id="search" type="search" placeholder="Search title, artist or album" autocomplete="off" spellcheck="false">
-          </label>
-          <p class="library-count" id="library-count">0 tracks</p>
+            <input id="search" type="search" placeholder="Search title, artist or album"
+                   aria-label="Search title, artist or album" autocomplete="off" spellcheck="false"
+                   tabindex="-1" aria-hidden="true">
+            <button class="fab-search-close" id="search-close" type="button" aria-label="Close search" tabindex="-1">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6.5 6.5 11 11M17.5 6.5l-11 11"/></svg>
+            </button>
+          </div>
+          <button class="player-fab" id="fab-search" type="button" aria-label="Search library"
+                  aria-expanded="false" aria-controls="fab-search-field">
+            <span class="fab-label" aria-hidden="true">Search</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.2"/><path d="m15.4 15.4 4 4"/></svg>
+          </button>
         </div>
 
-        <div class="toolbar-actions">
-          <button class="btn-player btn-player-primary" type="button" data-add-files>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-            Add files
-          </button>
-          <button class="btn-player btn-player-ghost" type="button" data-add-folder>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 7.5h6l1.6 2h9.4v8.5a1.5 1.5 0 0 1-1.5 1.5H5a1.5 1.5 0 0 1-1.5-1.5Z"/><path d="M3.5 7.5V5.6A1.6 1.6 0 0 1 5.1 4h4.2l1.6 2h7.5a1.6 1.6 0 0 1 1.6 1.5"/></svg>
-            Add folder
-          </button>
-          <button class="library-clear" id="clear-library" type="button">Clear</button>
-        </div>
+        <button class="player-fab" type="button" data-add-files aria-label="Add files">
+          <span class="fab-label" aria-hidden="true">Add files</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+        </button>
+
+        <button class="player-fab" type="button" data-add-folder aria-label="Add folder">
+          <span class="fab-label" aria-hidden="true">Add folder</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 7.5h6l1.6 2h9.4v8.5a1.5 1.5 0 0 1-1.5 1.5H5a1.5 1.5 0 0 1-1.5-1.5Z"/><path d="M3.5 7.5V5.6A1.6 1.6 0 0 1 5.1 4h4.2l1.6 2h7.5a1.6 1.6 0 0 1 1.6 1.5"/></svg>
+        </button>
+
+        <button class="player-fab player-fab-danger" id="clear-library" type="button" aria-label="Clear library">
+          <span class="fab-label" aria-hidden="true">Clear</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16"/><path d="M9.5 7V5.2A1.2 1.2 0 0 1 10.7 4h2.6a1.2 1.2 0 0 1 1.2 1.2V7"/><path d="M6.4 7l.8 12.1A1.4 1.4 0 0 0 8.6 20.5h6.8a1.4 1.4 0 0 0 1.4-1.4L17.6 7"/><path d="M10.3 11v5.6M13.7 11v5.6"/></svg>
+        </button>
       </div>
 
       <p class="import-status" id="import-status" hidden aria-live="polite"></p>
@@ -280,7 +330,7 @@
         <section class="empty-state" id="empty-state" aria-labelledby="empty-title">
           <span class="empty-glyph" aria-hidden="true">♪</span>
           <h2 id="empty-title">Your library is empty</h2>
-          <p>Add files or a folder from the top right. Folders are linked in place, never copied.</p>
+          <p>Add files or a folder from the buttons on the right. Folders are linked in place, never copied.</p>
           <p class="empty-note" id="empty-note" hidden>This browser can't remember folders between visits, so music added here lasts until the tab closes. Chrome, Edge and Opera keep it linked.</p>
           <p class="empty-status" id="empty-status" hidden aria-live="polite"></p>
         </section>
@@ -291,19 +341,14 @@
             <div class="album-grid" id="album-grid" role="presentation"></div>
           </div>
 
-          <ul class="track-list" id="track-list" hidden aria-label="Tracks on this album"></ul>
-
           <div class="flow-caption">
             <div class="flow-text">
               <h3 id="flow-title"></h3>
               <p id="flow-artist"></p>
             </div>
-            <div class="flow-side">
-              <p class="flow-storage" id="flow-storage"></p>
-              <button class="flow-tracks-btn" id="flow-tracks-btn" type="button"
-                      aria-expanded="false" aria-controls="track-list" hidden>Tracks</button>
-            </div>
+            <ul class="track-list" id="track-list" aria-label="Tracks on this album"></ul>
           </div>
+          <p class="flow-storage sr-only" id="flow-storage"></p>
           <div class="grid-empty" id="grid-empty" hidden>
             <strong>No matches</strong>
             <span>Try a different title, artist or album.</span>
@@ -311,57 +356,181 @@
         </section>
       </div>
 
+      <p class="library-count sr-only" id="library-count">0 tracks</p>
+
     </section>
 
-    <!-- Player page dock: the same floating player idea as the mini player,
-         with centred song info and a compact control row. -->
+    <!-- Player page dock: a compact album-toned control surface anchored to
+         the bottom-left, matching the mobile player card. -->
     <section class="player-dock" id="player-dock" aria-label="Now playing">
-      <div class="player-dock-inner">
-        <div class="dock-head">
-          <span class="dock-art" id="dock-art">
-            <img id="dock-art-img" alt="" hidden>
-            <span class="dock-initial" id="dock-initial" aria-hidden="true">♪</span>
-          </span>
-          <p class="dock-album" id="dock-album">MUZIC</p>
-          <h2 class="dock-title" id="dock-title">Choose a track</h2>
-          <p class="dock-artist" id="dock-artist">Add music to begin</p>
+      <span class="dock-handle" aria-hidden="true"></span>
+
+      <div class="dock-head">
+        <h2 class="dock-title" id="dock-title">Choose a track</h2>
+        <p class="dock-artist" id="dock-artist">Add music to begin</p>
+      </div>
+
+      <div class="dock-transport" aria-label="Playback controls">
+        <button class="player-key" id="dock-previous" type="button" aria-label="Previous track">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 5v14"/><path d="m18 6.5-9 5.5 9 5.5Z"/></svg>
+        </button>
+
+        <button class="player-key player-key-play" id="dock-play" type="button" aria-label="Play">
+          <svg class="icon-play" viewBox="0 0 24 24" aria-hidden="true"><path d="m8.2 5.4 10.4 6.6-10.4 6.6Z"/></svg>
+          <svg class="icon-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5v14M15.5 5v14"/></svg>
+        </button>
+
+        <button class="player-key" id="dock-next" type="button" aria-label="Next track">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.5 5v14"/><path d="m6 6.5 9 5.5-9 5.5Z"/></svg>
+        </button>
+      </div>
+
+      <div class="dock-progress">
+        <input class="seek" id="dock-seek" type="range" min="0" max="1000" value="0" step="1"
+               aria-label="Seek through the current track" disabled>
+        <div class="dock-time" aria-hidden="true">
+          <span id="dock-current">0:00</span>
+          <span id="dock-total">0:00</span>
         </div>
+      </div>
 
-        <div class="dock-progress">
-          <input class="seek" id="dock-seek" type="range" min="0" max="1000" value="0" step="1"
-                 aria-label="Seek through the current track" disabled>
-          <div class="dock-time" aria-hidden="true">
-            <span id="dock-current">0:00</span>
-            <span id="dock-total">0:00</span>
-          </div>
-        </div>
+      <div class="dock-grid" aria-label="Playback options">
+        <button class="dock-btn dock-small dock-shuffle" id="dock-shuffle" type="button"
+                aria-label="Shuffle off" aria-pressed="false" title="Shuffle">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3.2c4.4 0 5.2 10 9.6 10H20"/><path d="m17.4 14.4 2.6 2.6-2.6 2.6"/><path d="M4 17h3.2c1.5 0 2.6-1.2 3.6-2.7"/><path d="M13.2 9.7C14.2 8.2 15.3 7 16.8 7H20"/><path d="m17.4 4.4 2.6 2.6-2.6 2.6"/></svg>
+        </button>
 
-        <div class="dock-controls" aria-label="Playback controls">
-          <button class="dock-btn dock-small" id="dock-shuffle" type="button" aria-label="Shuffle off" aria-pressed="false" title="Shuffle">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3.2c4.4 0 5.2 10 9.6 10H20"/><path d="m17.4 14.4 2.6 2.6-2.6 2.6"/><path d="M4 17h3.2c1.5 0 2.6-1.2 3.6-2.7"/><path d="M13.2 9.7C14.2 8.2 15.3 7 16.8 7H20"/><path d="m17.4 4.4 2.6 2.6-2.6 2.6"/></svg>
-          </button>
+        <button class="dock-btn dock-small dock-repeat" id="dock-repeat" type="button"
+                aria-label="Repeat off" aria-pressed="false" title="Repeat">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 4.5h1.5A2.5 2.5 0 0 1 21 7v3a2.5 2.5 0 0 1-2.5 2.5H4"/><path d="m7 9-3 3 3 3"/><path d="M7 20.5H5.5A2.5 2.5 0 0 1 3 18v-3a2.5 2.5 0 0 1 2.5-2.5H20"/><path d="m17 16 3-3-3-3"/></svg>
+          <span class="repeat-one" aria-hidden="true">1</span>
+        </button>
 
-          <button class="dock-btn dock-step" id="dock-previous" type="button" aria-label="Previous track">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 5v14"/><path d="m18 6.5-9 5.5 9 5.5Z"/></svg>
-          </button>
+        <button class="dock-btn dock-small dock-like" id="dock-like" type="button"
+                aria-label="Like this track" aria-pressed="false" title="Like">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.4 8.6c0 4.6-8.4 10-8.4 10s-8.4-5.4-8.4-10A4.4 4.4 0 0 1 12 6.1a4.4 4.4 0 0 1 8.4 2.5Z"/></svg>
+        </button>
 
-          <button class="dock-btn dock-play" id="dock-play" type="button" aria-label="Play">
-            <svg class="icon-play" viewBox="0 0 24 24" aria-hidden="true"><path d="m8.2 5.4 10.4 6.6-10.4 6.6Z"/></svg>
-            <svg class="icon-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5v14M15.5 5v14"/></svg>
-          </button>
-
-          <button class="dock-btn dock-step" id="dock-next" type="button" aria-label="Next track">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.5 5v14"/><path d="m6 6.5 9 5.5-9 5.5Z"/></svg>
-          </button>
-
-          <button class="dock-btn dock-small dock-repeat" id="dock-repeat" type="button" aria-label="Repeat off" aria-pressed="false" title="Repeat">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 4.5h1.5A2.5 2.5 0 0 1 21 7v3a2.5 2.5 0 0 1-2.5 2.5H4"/><path d="m7 9-3 3 3 3"/><path d="M7 20.5H5.5A2.5 2.5 0 0 1 3 18v-3a2.5 2.5 0 0 1 2.5-2.5H20"/><path d="m17 16 3-3-3-3"/></svg>
-            <span class="repeat-one" aria-hidden="true">1</span>
-          </button>
-        </div>
+        <button class="dock-btn dock-locate" id="dock-locate" type="button"
+                aria-label="Show the now playing album in the coverflow" title="Show in coverflow">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7.4"/><circle cx="12" cy="12" r="2.4"/><path d="M12 2.4v3M12 18.6v3M2.4 12h3M18.6 12h3"/></svg>
+        </button>
       </div>
     </section>
 
+  </div>
+
+  <!-- ======================================================================
+       Live radio
+       ====================================================================== -->
+  <div class="site-view radio-main" data-view-panel="radio" hidden>
+    <h1 class="sr-only">MUZIC live radio</h1>
+    <div class="radio-app" id="radio-app">
+      <div class="radio-globe-stage">
+
+        <div id="radio-globe" class="radio-globe" role="region"
+             aria-label="An interactive globe of live radio stations. Drag to explore, scroll to zoom, and click a station dot to tune in. The station browser lists every station for keyboard access."></div>
+
+        <header class="radio-topbar" aria-label="Live radio controls">
+          <div class="radio-brand">
+            <span class="radio-brand-dot" aria-hidden="true"></span>
+            <span class="radio-brand-name">MUZIC</span>
+            <span class="radio-brand-tag">LIVE RADIO</span>
+          </div>
+
+          <div class="radio-topsearch" role="search">
+            <svg class="icon radio-topsearch-icon" aria-hidden="true"><use href="#i-search"/></svg>
+            <input id="radio-search" type="search" placeholder="Search stations, cities, genres"
+                   autocomplete="off" spellcheck="false" aria-label="Search radio stations">
+            <button class="radio-search-clear" id="radio-search-clear" type="button" aria-label="Clear search">
+              <svg class="icon" aria-hidden="true"><use href="#i-close"/></svg>
+            </button>
+          </div>
+
+          <div class="radio-topbar-actions">
+            <button class="radio-glass-btn" id="radio-surprise" type="button" aria-label="Surprise me, play a random station" title="Surprise me">
+              <svg class="icon" aria-hidden="true"><use href="#i-radio"/></svg>
+              <span class="radio-btn-label">Surprise</span>
+            </button>
+            <button class="radio-glass-btn" id="radio-browse" type="button"
+                    aria-label="Browse stations" aria-expanded="false" aria-controls="radio-drawer">
+              <svg class="icon" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+              <span class="radio-btn-label">Browse</span>
+            </button>
+          </div>
+        </header>
+
+        <div class="radio-map-controls" role="group" aria-label="Map controls">
+          <button class="radio-map-btn" id="radio-zoom-in" type="button" aria-label="Zoom in" title="Zoom in">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+          </button>
+          <button class="radio-map-btn" id="radio-zoom-out" type="button" aria-label="Zoom out" title="Zoom out">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg>
+          </button>
+          <button class="radio-map-btn" id="radio-reset" type="button" aria-label="Reset the globe" title="Reset globe">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="8.4"/>
+              <path d="M3.6 12h16.8M12 3.6c2.4 2.5 3.6 5.3 3.6 8.4s-1.2 5.9-3.6 8.4c-2.4-2.5-3.6-5.3-3.6-8.4S9.6 6.1 12 3.6Z"/>
+            </svg>
+          </button>
+        </div>
+
+        <p class="radio-idle-hint" id="radio-idle-hint">Click a dot to tune in</p>
+
+        <div class="radio-map-meta">
+          <span class="radio-map-count" id="radio-map-count">Live radio directory</span>
+          <span class="radio-map-credit">&copy; OpenStreetMap contributors &copy; CARTO &middot; Stations by
+            <a href="https://www.radio-browser.info/" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">Radio Browser</a>
+          </span>
+        </div>
+
+        <aside class="radio-drawer" id="radio-drawer" aria-label="Station browser" aria-hidden="true" inert>
+          <div class="radio-drawer-head">
+            <div class="radio-tabs" role="tablist" aria-label="Radio sections">
+              <button class="radio-tab is-active" id="radio-tab-discover" type="button" role="tab"
+                      aria-controls="radio-panel-discover" aria-selected="true" data-radio-tab="discover">Discover</button>
+              <button class="radio-tab" id="radio-tab-favourites" type="button" role="tab"
+                      aria-controls="radio-panel-favourites" aria-selected="false" tabindex="-1" data-radio-tab="favourites">Favourites</button>
+              <button class="radio-tab" id="radio-tab-search" type="button" role="tab"
+                      aria-controls="radio-panel-search" aria-selected="false" tabindex="-1" data-radio-tab="search">Search</button>
+            </div>
+            <button class="radio-drawer-close" id="radio-drawer-close" type="button" aria-label="Close station browser">
+              <svg class="icon" aria-hidden="true"><use href="#i-close"/></svg>
+            </button>
+          </div>
+
+          <div class="radio-panels">
+            <div id="radio-panel-discover" role="tabpanel" aria-labelledby="radio-tab-discover" data-radio-panel="discover">
+              <div id="radio-discover"></div>
+            </div>
+
+            <div id="radio-panel-favourites" role="tabpanel" aria-labelledby="radio-tab-favourites" data-radio-panel="favourites" hidden>
+              <div id="radio-favourites"></div>
+            </div>
+
+            <div id="radio-panel-search" role="tabpanel" aria-labelledby="radio-tab-search" data-radio-panel="search" hidden>
+              <div class="radio-search-tools">
+                <button class="radio-filter-btn" id="radio-filter-btn" type="button">
+                  <svg class="icon" aria-hidden="true"><use href="#i-filter"/></svg>
+                  Filters
+                </button>
+                <label class="radio-sort-field">
+                  <span class="sr-only">Sort stations</span>
+                  <select class="radio-select" id="radio-sort">
+                    <option value="popular">Popular</option>
+                    <option value="name">A–Z</option>
+                    <option value="votes">Votes</option>
+                  </select>
+                </label>
+              </div>
+              <div class="radio-chips" id="radio-active-filters" hidden></div>
+              <div id="radio-results"></div>
+            </div>
+          </div>
+        </aside>
+
+      </div>
+    </div>
   </div>
 
   <!-- ======================================================================
@@ -413,9 +582,10 @@
 
         <section id="scope">
           <h2><span class="n">01</span>Who this policy is for</h2>
-          <p>This policy covers the MUZIC Android application and the web player on this website
-          (“MUZIC”, “the app”, “we”). It explains what the app reads, what it sends over the internet, and
-          the choices you have. By installing and using MUZIC you agree to the practices described here.</p>
+          <p>This policy covers the MUZIC Android application, the web player and the live radio page
+          on this website (“MUZIC”, “the app”, “we”). It explains what the app reads, what it sends over
+          the internet, and the choices you have. By installing and using MUZIC you agree to the
+          practices described here.</p>
         </section>
 
         <section id="on-device">
@@ -440,7 +610,9 @@
           Android, not by MUZIC.</p>
           <p>The web player on this website is local-only: it reads the audio files you pick in the browser
           and stores its library index, cover thumbnails and theme choice in your browser's storage on
-          your device. Nothing is uploaded.</p>
+          your device. Nothing is uploaded. The website's live radio page keeps your favourite stations,
+          recently played stations and the current theme in your browser's local storage as well. It
+          keeps no listening history on any server.</p>
         </section>
 
         <section id="permissions">
@@ -505,8 +677,9 @@
               <tr><td>Apple iTunes, MusicBrainz, Cover Art Archive</td><td>Artwork and matching tags to your files</td></tr>
               <tr><td>LRCLIB, NetEase</td><td>Song lyrics</td></tr>
               <tr><td>Wikimedia / Wikidata</td><td>Artist images and background information</td></tr>
-              <tr><td>Radio Browser</td><td>Internet radio station directory and audio streams</td></tr>
-              <tr><td>CARTO</td><td>Map tiles for the radio globe</td></tr>
+              <tr><td>Radio Browser</td><td>Internet radio station directory and audio streams (app and website)</td></tr>
+              <tr><td>Station stream &amp; logo hosts</td><td>Live audio and station artwork served directly by the stations you choose on the website</td></tr>
+              <tr><td>CARTO basemaps / OpenStreetMap</td><td>Vector street-map tiles, labels and artwork for the app and website radio globes</td></tr>
             </table>
           </div>
           <p>These requests contain the song title, artist, album or search term the feature needs, plus
@@ -514,6 +687,13 @@
           We do not sell your data, we do not build a profile of you, and the app contains
           <strong>no advertising and no analytics SDKs</strong>. Each provider handles the request under its
           own privacy policy.</p>
+          <p>On the website's live radio page, your browser contacts a Radio Browser mirror directly to
+          load the station directory, then connects to the station you choose to play its audio and load its
+          logo. It also loads CARTO basemap styles, vector street-map tiles, fonts and sprite artwork, which
+          are built on OpenStreetMap data, to draw the globe. Those requests are made by your browser, not
+          by a MUZIC server; we do not proxy or log them. The map library itself is served from this site.
+          The page defaults to HTTPS-only streams because browsers block unencrypted audio on a secure
+          website. Some station streams remain unencrypted or unavailable in your region.</p>
           <p>MUZIC also makes a small HTTPS request to Google
           (<code>google.com/generate_204</code>) to read the current time for the trial clock. It sends no
           library, account or payment data. Like any internet request, Google sees your IP address. Google
@@ -586,8 +766,11 @@
           <h2><span class="n">10</span>Security</h2>
           <p>Your library stays inside the app's private storage and the Android media database. MUZIC's
           calls to metadata providers are HTTPS-only; radio audio may use HTTP as described in section 04.
-          No method of transmission or storage is perfectly secure, but because we do not hold your data
-          on a server, there is no central store of your information to breach.</p>
+          The website's live radio page is served over HTTPS and its directory requests are HTTPS-only.
+          Its map engine is vendored locally and the CARTO basemap requests are HTTPS-only. It stores only
+          small station snapshots and preferences in your browser, never audio. No method of transmission
+          or storage is perfectly secure, but because we do not hold your data on a server, there is no
+          central store of your information to breach.</p>
         </section>
 
         <section id="changes">
@@ -601,12 +784,165 @@
           <div class="contact-card">
             <p><strong>Email:</strong> <a href="mailto:themuzicapp@gmail.com">themuzicapp@gmail.com</a></p>
             <p><strong>Developer:</strong> MUZIC</p>
+            <p><strong>Terms:</strong> <a href="#/terms">Read the Terms of Service</a></p>
           </div>
         </section>
 
       </article>
     </div>
 
+  </div>
+
+  <!-- ======================================================================
+       Terms of Service
+       ====================================================================== -->
+  <div class="site-view view-privacy" data-view-panel="terms" hidden>
+    <div class="doc-head">
+      <div class="wrap">
+        <p class="kicker">MUZIC · Android</p>
+        <h1>Terms of Service</h1>
+        <div class="doc-meta">
+          <span>Last updated <b>6 December 2026</b></span>
+          <span>Applies to <b>MUZIC 1.0</b></span>
+          <span>Developer <b>MUZIC</b></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="wrap doc-body">
+      <nav class="toc" aria-label="Contents">
+        <span class="k">Contents</span>
+        <ol>
+          <li><a href="#terms-scope">Acceptance</a></li>
+          <li><a href="#terms-app">The app</a></li>
+          <li><a href="#terms-licence">Your licence</a></li>
+          <li><a href="#terms-files">Your music and files</a></li>
+          <li><a href="#terms-purchases">Trial and purchases</a></li>
+          <li><a href="#terms-third-parties">Third-party services</a></li>
+          <li><a href="#terms-acceptable">Acceptable use</a></li>
+          <li><a href="#terms-availability">Availability and changes</a></li>
+          <li><a href="#terms-disclaimers">Disclaimers</a></li>
+          <li><a href="#terms-liability">Limitation of liability</a></li>
+          <li><a href="#terms-termination">Ending use</a></li>
+          <li><a href="#terms-law">Governing law</a></li>
+          <li><a href="#terms-contact">Contact</a></li>
+        </ol>
+      </nav>
+
+      <article class="prose">
+        <div class="summary">
+          <p><strong>The short version:</strong> MUZIC is a local music player. You keep ownership of
+          your music. The app is licensed to you, not sold. The optional unlock is paid through Google
+          Play. Don't use the app to break the law, and back up files you edit.</p>
+        </div>
+
+        <section id="terms-scope">
+          <h2><span class="n">01</span>Acceptance of these terms</h2>
+          <p>These Terms govern your use of the MUZIC Android application and this website (“MUZIC”,
+          “the app”, “we”, “us”). By installing or using MUZIC you agree to them. If you do not agree,
+          do not use the app. Google Play's own terms also apply to the download and to purchases.</p>
+        </section>
+
+        <section id="terms-app">
+          <h2><span class="n">02</span>The app</h2>
+          <p>MUZIC is a local music player. It reads audio files on your device, builds a library, and
+          can optionally fetch lyrics, charts, artist images and internet radio. It has no MUZIC account
+          and no server that stores your library. See the <a href="#/privacy">Privacy Policy</a> for what
+          the app reads and what it sends to third-party services.</p>
+        </section>
+
+        <section id="terms-licence">
+          <h2><span class="n">03</span>Your licence</h2>
+          <p>We grant you a personal, non-exclusive, non-transferable, revocable licence to use MUZIC on
+          devices you own or control, for personal use. You may not sell, redistribute, sublicense or
+          modify the app, or reverse-engineer it, except where the law expressly allows it. The app,
+          name, logo, design and code remain our property or our licensors' property.</p>
+        </section>
+
+        <section id="terms-files">
+          <h2><span class="n">04</span>Your music and files</h2>
+          <p>Your audio files remain yours. You are responsible for having the rights to the files you
+          play and edit. When you edit tags or lyrics, the app writes to the file after Android asks for
+          your permission; keep backups of anything you cannot afford to lose. We are not responsible
+          for lost or damaged files, including files changed by tag editing, lyrics embedding or a
+          backup restore.</p>
+        </section>
+
+        <section id="terms-purchases">
+          <h2><span class="n">05</span>Trial and purchases</h2>
+          <p>MUZIC may offer a 7-day trial that unlocks additional features. After the trial, some
+          features require a one-time in-app purchase (<code>muzic_unlock</code>). The purchase is
+          optional and is not a subscription: there is no recurring charge and no automatic renewal.
+          All payments are processed by Google Play; prices, taxes and currency are shown at checkout.
+          We never receive your card details.</p>
+          <p>Restoring a purchase uses the Google account signed in to the Play Store. Refunds are
+          handled by Google Play under its refund policy. A trial may be limited to one per Google
+          account. The features included without a purchase are described in the app.</p>
+        </section>
+
+        <section id="terms-third-parties">
+          <h2><span class="n">06</span>Third-party services and radio</h2>
+          <p>Online features use third-party services: Deezer, Apple iTunes, MusicBrainz and Cover Art
+          Archive, LRCLIB, NetEase, Wikipedia/Wikidata/Wikimedia, Radio Browser, CARTO, and Google for
+          the trial time check. Their own terms and privacy policies apply. Radio stations are run by
+          third parties; we do not control their content, availability or security, and some streams may
+          use plain HTTP. Charts, lyrics and metadata may be inaccurate or unavailable.</p>
+        </section>
+
+        <section id="terms-acceptable">
+          <h2><span class="n">07</span>Acceptable use</h2>
+          <p>Only play or edit files you have the right to use. Do not use MUZIC to infringe copyright,
+          distribute unlawful content, interfere with the app or with other people, or break applicable
+          law. Do not attempt to bypass the trial or the purchase.</p>
+        </section>
+
+        <section id="terms-availability">
+          <h2><span class="n">08</span>Availability and changes</h2>
+          <p>We may update, change or discontinue features. The app is provided “as available”;
+          outages, store removal or regional restrictions may occur. We do not guarantee that every
+          radio station, lyric source or chart will always work.</p>
+        </section>
+
+        <section id="terms-disclaimers">
+          <h2><span class="n">09</span>Disclaimers</h2>
+          <p>To the extent permitted by law, MUZIC is provided “as is” and “as available”, without
+          warranties of any kind, express or implied, including fitness for a particular purpose,
+          accuracy or non-infringement. Nothing in these terms limits rights you have under mandatory
+          consumer law.</p>
+        </section>
+
+        <section id="terms-liability">
+          <h2><span class="n">10</span>Limitation of liability</h2>
+          <p>To the extent permitted by law, we are not liable for indirect, incidental, special or
+          consequential damages, or for loss of data, profits or goodwill. Our total liability for a
+          claim relating to the app is limited to the amount you paid for the app or the unlock in the
+          12 months before the claim. This does not exclude liability that cannot be excluded by law.</p>
+        </section>
+
+        <section id="terms-termination">
+          <h2><span class="n">11</span>Ending use</h2>
+          <p>You may stop using MUZIC at any time and uninstall it. We may suspend or end access if you
+          materially breach these terms or use the app unlawfully. Ending use does not cancel a purchase
+          made through Google Play; refunds follow Google Play's policy.</p>
+        </section>
+
+        <section id="terms-law">
+          <h2><span class="n">12</span>Governing law and consumer rights</h2>
+          <p>These terms are governed by the laws of Sri Lanka, without regard to conflict-of-law rules.
+          If you are a consumer, you also keep the mandatory protections of the country where you live,
+          including any rights against the trader under EU or UK consumer law. Our trader contact details
+          are shown on our Google Play listing.</p>
+        </section>
+
+        <section id="terms-contact">
+          <h2><span class="n">13</span>Contact</h2>
+          <div class="contact-card">
+            <p><strong>Email:</strong> <a href="mailto:themuzicapp@gmail.com">themuzicapp@gmail.com</a></p>
+            <p><strong>Privacy:</strong> <a href="#/privacy">Read the Privacy Policy</a></p>
+          </div>
+        </section>
+      </article>
+    </div>
   </div>
 
 </main>
@@ -620,7 +956,9 @@
     <nav aria-label="Footer">
       <a href="#/">Home</a>
       <a href="#/player">Web player</a>
+      <a href="#/radio">Live radio</a>
       <a href="#/privacy">Privacy policy</a>
+      <a href="#/terms">Terms of service</a>
       <a href="mailto:themuzicapp@gmail.com">Contact</a>
     </nav>
     <span>&copy; <span id="year">2026</span> MUZIC</span>
@@ -651,6 +989,59 @@
   <span class="mini-progress" aria-hidden="true"><span id="mini-fill"></span></span>
 </div>
 
+<!-- Live radio transport: stays above the page switcher and follows you
+     across the home, player and privacy views while a stream is selected. -->
+<div class="radio-player" id="radio-player" hidden>
+  <button class="radio-player-open" id="radio-player-open" type="button">
+    <span class="radio-player-art" id="radio-player-art"></span>
+    <span class="radio-player-copy">
+      <strong id="radio-player-title">Live radio</strong>
+      <span id="radio-player-sub" aria-live="polite">Tap a dot or browse the list</span>
+    </span>
+  </button>
+  <span class="radio-player-spinner" id="radio-player-spinner" aria-hidden="true" hidden></span>
+  <span class="radio-player-controls" id="radio-player-controls">
+    <button class="radio-icon-btn" type="button" data-radio-action="previous" aria-label="Previous station" title="Previous station">
+      <svg class="icon" aria-hidden="true"><use href="#i-previous"/></svg>
+    </button>
+    <button class="radio-icon-btn" type="button" data-radio-action="toggle" aria-label="Play live radio" title="Play live radio">
+      <svg class="icon icon--fill" aria-hidden="true"><use href="#i-play"/></svg>
+    </button>
+    <button class="radio-icon-btn" type="button" data-radio-action="stop" aria-label="Stop radio" title="Stop radio">
+      <svg class="icon" aria-hidden="true"><use href="#i-stop"/></svg>
+    </button>
+    <button class="radio-icon-btn" type="button" data-radio-action="next" aria-label="Next station" title="Next station">
+      <svg class="icon" aria-hidden="true"><use href="#i-next"/></svg>
+    </button>
+    <button class="radio-icon-btn" type="button" data-radio-action="timer" aria-label="Sleep timer off" title="Sleep timer">
+      <svg class="icon" aria-hidden="true"><use href="#i-timer"/></svg>
+    </button>
+  </span>
+</div>
+
+<dialog class="radio-modal" id="radio-modal" aria-label="Station details">
+  <div id="radio-modal-body"></div>
+</dialog>
+
+<dialog class="radio-modal radio-sleep-modal" id="radio-sleep-modal" aria-labelledby="radio-sleep-title">
+  <div class="radio-sleep-body">
+    <button class="radio-icon-btn radio-modal-close" type="button" data-close-sleep aria-label="Close sleep timer">
+      <svg class="icon" aria-hidden="true"><use href="#i-close"/></svg>
+    </button>
+    <p class="radio-kicker">Sleep timer</p>
+    <h2 class="radio-modal-heading" id="radio-sleep-title">Stop the radio after…</h2>
+    <p id="radio-sleep-status">No timer running.</p>
+    <div class="radio-sleep-options">
+      <button class="radio-pill" type="button" data-sleep="15">15 min</button>
+      <button class="radio-pill" type="button" data-sleep="30">30 min</button>
+      <button class="radio-pill" type="button" data-sleep="45">45 min</button>
+      <button class="radio-pill" type="button" data-sleep="60">60 min</button>
+      <button class="radio-pill" type="button" data-sleep="90">90 min</button>
+      <button class="radio-pill" type="button" data-sleep="0">Off</button>
+    </div>
+  </div>
+</dialog>
+
 <div class="drop-overlay" id="drop-overlay" hidden>
   <div class="drop-card">
     <span class="drop-ring" aria-hidden="true">
@@ -666,6 +1057,7 @@
 <input id="file-input" type="file" accept="audio/*,.mp3,.m4a,.aac,.flac,.ogg,.oga,.opus,.wav,.aif,.aiff,.alac" multiple hidden>
 <input id="folder-input" type="file" accept="audio/*,.mp3,.m4a,.aac,.flac,.ogg,.oga,.opus,.wav,.aif,.aiff,.alac" webkitdirectory directory multiple hidden>
 <audio id="audio" preload="metadata"></audio>
+<audio id="radio-audio" preload="none"></audio>
 
 <script src="assets/app.js" defer></script>
 <script src="assets/player/store.js" defer></script>
@@ -674,6 +1066,13 @@
 <script src="assets/player/audio-engine.js" defer></script>
 <script src="assets/player/coverflow.js" defer></script>
 <script src="assets/player/player-app.js" defer></script>
+<script src="assets/vendor/maplibre-gl.js" defer></script>
+<script src="assets/radio/radio-api.js" defer></script>
+<script src="assets/radio/radio-store.js" defer></script>
+<script src="assets/radio/radio-time.js" defer></script>
+<script src="assets/radio/radio-audio.js" defer></script>
+<script src="assets/radio/radio-globe.js" defer></script>
+<script src="assets/radio/radio-app.js" defer></script>
 <script src="assets/router.js" defer></script>
 <script>
   /* The skip link must not change the hash: the router would read #main as an

@@ -21,9 +21,12 @@
     importStatus: $("import-status"),
     emptyStatus: $("empty-status"),
     clear: $("clear-library"),
+    fabSearchWrap: $("fab-search-wrap"),
+    fabSearchField: $("fab-search-field"),
+    fabSearchBtn: $("fab-search"),
+    searchClose: $("search-close"),
     flowTitle: $("flow-title"),
     flowArtist: $("flow-artist"),
-    tracksBtn: $("flow-tracks-btn"),
     trackList: $("track-list"),
     storage: $("flow-storage"),
     reconnect: $("reconnect"),
@@ -32,10 +35,6 @@
     emptyNote: $("empty-note"),
 
     dock: $("player-dock"),
-    dockArt: $("dock-art"),
-    dockArtImg: $("dock-art-img"),
-    dockInitial: $("dock-initial"),
-    dockAlbum: $("dock-album"),
     dockTitle: $("dock-title"),
     dockArtist: $("dock-artist"),
     dockSeek: $("dock-seek"),
@@ -46,6 +45,8 @@
     dockNext: $("dock-next"),
     dockShuffle: $("dock-shuffle"),
     dockRepeat: $("dock-repeat"),
+    dockLike: $("dock-like"),
+    dockLocate: $("dock-locate"),
 
     fileInput: $("file-input"),
     folderInput: $("folder-input"),
@@ -124,6 +125,11 @@
     var minutes = Math.floor(seconds / 60);
     var secs = Math.floor(seconds % 60);
     return minutes + ":" + (secs < 10 ? "0" : "") + secs;
+  }
+
+  function formatRemaining(duration, current) {
+    if (!isFinite(duration) || duration <= 0) return "0:00";
+    return "-" + formatTime(Math.max(0, duration - (Number(current) || 0)));
   }
 
   function setRangeFill(element, percent) {
@@ -498,53 +504,65 @@
     }
   }
 
-  function setArt(image, initial, track) {
-    if (track && track.coverUrl) {
-      if (image.getAttribute("src") !== track.coverUrl) image.src = track.coverUrl;
-      image.hidden = false;
-      initial.hidden = true;
-      return;
+  /* A small local favourite flag for the heart control. It never leaves the
+     browser and is keyed by the track id. */
+  var likedTracks = (function () {
+    try {
+      var raw = JSON.parse(localStorage.getItem("muzic-liked") || "[]");
+      return new Set(Array.isArray(raw) ? raw : []);
+    } catch (error) {
+      return new Set();
     }
-    image.hidden = true;
-    image.removeAttribute("src");
-    initial.hidden = false;
-    initial.textContent = track ? (track.title || "?").slice(0, 1).toUpperCase() : "\u266A";
-    if (track) applyFallbackPalette(initial, track);
+  })();
+
+  function saveLiked() {
+    try {
+      localStorage.setItem("muzic-liked", JSON.stringify(Array.from(likedTracks)));
+    } catch (error) { /* private mode */ }
+  }
+
+  function updateLike(track) {
+    if (!els.dockLike) return;
+    var liked = !!track && likedTracks.has(track.id);
+    els.dockLike.classList.toggle("is-on", liked);
+    els.dockLike.setAttribute("aria-pressed", liked ? "true" : "false");
+    els.dockLike.setAttribute("aria-label", liked ? "Unlike this track" : "Like this track");
+    els.dockLike.title = liked ? "Unlike" : "Like";
+    els.dockLike.disabled = !track;
   }
 
   function renderNow(track) {
     if (!track) {
-      els.dockAlbum.textContent = "MUZIC";
       els.dockTitle.textContent = "Choose a track";
       els.dockArtist.textContent = "Add music to begin";
-      setArt(els.dockArtImg, els.dockInitial, null);
       els.dockSeek.value = "0";
       els.dockSeek.disabled = true;
       setRangeFill(els.dockSeek, 0);
       els.dockCurrent.textContent = "0:00";
       els.dockTotal.textContent = "0:00";
       applyAlbumColor(null);
+      updateLike(null);
       return;
     }
 
-    els.dockAlbum.textContent = track.album || "Local track";
     els.dockTitle.textContent = track.title;
-    els.dockArtist.textContent = track.artist;
-    setArt(els.dockArtImg, els.dockInitial, track);
+    els.dockArtist.textContent = track.artist || "Unknown artist";
 
     var isLoaded = audio.track && audio.track.id === track.id;
     if (isLoaded && isFinite(els.audio.duration) && els.audio.duration > 0) {
       els.dockSeek.disabled = false;
-      els.dockTotal.textContent = formatTime(els.audio.duration);
+      els.dockCurrent.textContent = formatTime(els.audio.currentTime || 0);
+      els.dockTotal.textContent = formatRemaining(els.audio.duration, els.audio.currentTime || 0);
     } else {
       els.dockSeek.value = "0";
       els.dockSeek.disabled = true;
       setRangeFill(els.dockSeek, 0);
       els.dockCurrent.textContent = "0:00";
-      els.dockTotal.textContent = formatTime(track.duration || 0);
+      els.dockTotal.textContent = formatRemaining(track.duration || 0, 0);
     }
 
     applyAlbumColor(track);
+    updateLike(track);
   }
 
   function updatePlayState(playing) {
@@ -583,7 +601,9 @@
   function updateMini() {
     if (!els.mini) return;
     var track = audio.track;
-    var show = !!track && !isPlayerView();
+    var isRadioPage = document.body.dataset.view === "radio";
+    var radioActive = document.body.classList.contains("has-radio");
+    var show = !!track && !isPlayerView() && !isRadioPage && !radioActive;
 
     els.mini.hidden = !show;
     document.body.classList.toggle("has-mini", show);
@@ -779,18 +799,15 @@
     if (!album) {
       els.flowTitle.textContent = "";
       els.flowArtist.textContent = "";
-      els.tracksBtn.hidden = true;
-      closeTrackList();
+      els.trackList.replaceChildren();
       return;
     }
     var count = album.tracks.length;
     els.flowTitle.textContent = album.title;
     els.flowArtist.textContent = album.artist +
       (album.year ? " \u00B7 " + album.year : "") +
-      (count > 1 ? " \u00B7 " + count + " tracks" : "");
-    els.tracksBtn.hidden = count < 2;
-    if (count < 2) closeTrackList();
-    else if (!els.trackList.hidden) renderTrackList(album);
+      " \u00B7 " + count + (count === 1 ? " track" : " tracks");
+    renderTrackList(album);
   }
 
   function renderTrackList(album) {
@@ -826,25 +843,11 @@
   }
 
   function refreshTrackListMarks() {
-    if (!els.trackList || els.trackList.hidden) return;
+    if (!els.trackList) return;
     var currentId = audio.track ? audio.track.id : "";
     Array.prototype.forEach.call(els.trackList.querySelectorAll(".track-item"), function (button) {
       button.classList.toggle("is-current", button.dataset.trackId === currentId);
     });
-  }
-
-  function openTrackList() {
-    var album = albumByKey.get(focusedKey);
-    if (!album || album.tracks.length < 2) return;
-    renderTrackList(album);
-    els.trackList.hidden = false;
-    els.tracksBtn.setAttribute("aria-expanded", "true");
-  }
-
-  function closeTrackList() {
-    if (!els.trackList) return;
-    els.trackList.hidden = true;
-    els.tracksBtn.setAttribute("aria-expanded", "false");
   }
 
   function focusAlbumOf(trackId, animate, respectUser) {
@@ -1152,7 +1155,7 @@
       els.dockSeek.value = String(Math.round((current / duration) * 1000));
       setRangeFill(els.dockSeek, (current / duration) * 100);
       els.dockCurrent.textContent = formatTime(current);
-      els.dockTotal.textContent = formatTime(duration);
+      els.dockTotal.textContent = formatRemaining(duration, current);
     }
     updateMiniProgress();
     savePlaybackState(false);
@@ -1162,11 +1165,14 @@
     var track = event.detail.track;
     if (track && audio.track && track.id === audio.track.id) {
       els.dockSeek.disabled = !(event.detail.duration > 0);
-      els.dockTotal.textContent = formatTime(event.detail.duration);
+      els.dockTotal.textContent = formatRemaining(event.detail.duration, els.audio.currentTime || 0);
     }
   });
 
   audio.addEventListener("state", function (event) {
+    if (event.detail.playing) {
+      window.dispatchEvent(new CustomEvent("muzic:localplay"));
+    }
     updatePlayState(event.detail.playing);
     savePlaybackState(false);
   });
@@ -1229,13 +1235,66 @@
     audio.setRepeat(audio.repeat === "off" ? "all" : audio.repeat === "all" ? "one" : "off");
   });
 
+  if (els.dockLike) {
+    els.dockLike.addEventListener("click", function () {
+      var track = audio.track || byId.get(selectedId);
+      if (!track) return;
+      if (likedTracks.has(track.id)) likedTracks.delete(track.id);
+      else likedTracks.add(track.id);
+      saveLiked();
+      updateLike(track);
+    });
+  }
+
+  if (els.dockLocate) {
+    els.dockLocate.addEventListener("click", function () {
+      var id = audio.track ? audio.track.id : selectedId;
+      if (id) focusAlbumOf(id, true, false);
+    });
+  }
+
   els.dockSeek.addEventListener("input", function () {
     if (!audio.track || !isFinite(els.audio.duration) || els.audio.duration <= 0) return;
     var seconds = (Number(els.dockSeek.value) / 1000) * els.audio.duration;
     audio.seek(seconds);
     setRangeFill(els.dockSeek, (seconds / els.audio.duration) * 100);
     els.dockCurrent.textContent = formatTime(seconds);
+    els.dockTotal.textContent = formatRemaining(els.audio.duration, seconds);
   });
+
+  function setSearchOpen(open) {
+    if (!els.fabSearchWrap) return;
+    els.fabSearchWrap.classList.toggle("is-open", open);
+    if (els.fabSearchBtn) els.fabSearchBtn.setAttribute("aria-expanded", open ? "true" : "false");
+    els.search.tabIndex = open ? 0 : -1;
+    els.search.setAttribute("aria-hidden", open ? "false" : "true");
+    if (els.fabSearchField) {
+      els.fabSearchField.inert = !open;
+      els.fabSearchField.setAttribute("aria-hidden", open ? "false" : "true");
+    }
+    if (els.searchClose) els.searchClose.tabIndex = open ? 0 : -1;
+    if (open) {
+      window.setTimeout(function () {
+        if (els.fabSearchWrap.classList.contains("is-open")) els.search.focus();
+      }, 190);
+    } else {
+      els.search.blur();
+    }
+  }
+
+  if (els.fabSearchBtn) {
+    els.fabSearchBtn.addEventListener("click", function () { setSearchOpen(true); });
+  }
+
+  if (els.searchClose) {
+    els.searchClose.addEventListener("click", function () {
+      els.search.value = "";
+      query = "";
+      renderAll();
+      setSearchOpen(false);
+      if (els.fabSearchBtn) els.fabSearchBtn.focus();
+    });
+  }
 
   els.search.addEventListener("input", function () {
     query = normalize(els.search.value);
@@ -1248,6 +1307,8 @@
       els.search.value = "";
       query = "";
       renderAll();
+      setSearchOpen(false);
+      if (els.fabSearchBtn) els.fabSearchBtn.focus();
     }
   });
 
@@ -1264,7 +1325,6 @@
     els.search.value = "";
     lastStateSave = 0;
     els.reconnect.hidden = true;
-    closeTrackList();
     renderAll();
     updateStorage();
     renderNow(null);
@@ -1370,6 +1430,7 @@
 
   document.addEventListener("muzic:route", function (event) {
     var view = event.detail && event.detail.view;
+    if (view === "radio" && audio.playing) audio.pause();
     if (view === "player") {
       window.requestAnimationFrame(function () {
         syncDockSpace();
@@ -1380,6 +1441,15 @@
         ? audio.track.title + " \u2014 MUZIC"
         : "MUZIC \u2014 web player";
     }
+    updateMini();
+  });
+
+  /* Radio and the local library share one output. The radio controller pauses
+     its stream when a local track starts; in return, starting a live station
+     pauses local playback instead of layering two sources. */
+  window.addEventListener("muzic:radiochange", function (event) {
+    var detail = event.detail || {};
+    if (detail.playing && audio.playing) audio.pause();
     updateMini();
   });
 
@@ -1395,27 +1465,11 @@
 
   /* ---- Track list, reconnect button ------------------------------------- */
 
-  els.tracksBtn.addEventListener("click", function () {
-    if (els.trackList.hidden) openTrackList();
-    else closeTrackList();
-  });
-
   els.trackList.addEventListener("click", function (event) {
     var button = event.target.closest(".track-item");
     if (!button) return;
     var track = byId.get(button.dataset.trackId);
     if (track) playTrack(track);
-    closeTrackList();
-  });
-
-  document.addEventListener("keydown", function (event) {
-    if (event.key === "Escape" && !els.trackList.hidden) closeTrackList();
-  });
-
-  document.addEventListener("pointerdown", function (event) {
-    if (els.trackList.hidden) return;
-    if (event.target.closest("#track-list, #flow-tracks-btn")) return;
-    closeTrackList();
   });
 
   els.reconnectBtn.addEventListener("click", function () {
