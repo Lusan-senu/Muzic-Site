@@ -17,13 +17,51 @@
     }
   }
 
-  function errorMessage(error) {
+  var VOLUME_KEY = "muzic-radio-volume-v2";
+  var LEGACY_VOLUME_KEY = "muzic-radio-volume";
+  var DEFAULT_VOLUME = 0.85;
+
+  function parseVolume(raw) {
+    /* localStorage.getItem() returns null when a key is absent. Number(null)
+       is 0, which used to leave every new visitor permanently muted. Only a
+       real, non-empty numeric string is a valid saved level. */
+    if (raw === null || raw === undefined) return null;
+    var text = String(raw).trim();
+    if (!text) return null;
+    var value = Number(text);
+    if (!isFinite(value) || value < 0 || value > 1) return null;
+    return value;
+  }
+
+  function readVolume() {
+    try {
+      var current = parseVolume(localStorage.getItem(VOLUME_KEY));
+      if (current !== null) return current;
+
+      /* Carry over a deliberate old setting, but never the accidental 0 that
+         older versions could write just because the key was missing. */
+      var legacy = parseVolume(localStorage.getItem(LEGACY_VOLUME_KEY));
+      if (legacy !== null && legacy > 0) {
+        try { localStorage.setItem(VOLUME_KEY, String(legacy)); } catch (error) {}
+        return legacy;
+      }
+    } catch (error) {}
+    return DEFAULT_VOLUME;
+  }
+
+  function errorMessage(error, insecureTried) {
     if (!error) return "This stream could not be opened.";
     switch (error.code) {
       case 1: return "Playback was interrupted.";
-      case 2: return "Couldn't reach this stream. It may be offline or unavailable in your region.";
+      case 2:
+        return insecureTried
+          ? "Couldn't reach this station's secure stream. It publishes an insecure HTTP address, and browsers block that on a secure page."
+          : "Couldn't reach this stream. It may be offline or unavailable in your region.";
       case 3: return "Your browser cannot decode this stream's audio format.";
-      case 4: return "This stream is unavailable. Some stations only offer an insecure HTTP stream, which browsers block on a secure page.";
+      case 4:
+        return insecureTried
+          ? "This station only offers an insecure HTTP stream. The secure site tried its HTTPS address, but it could not be played."
+          : "This stream is unavailable right now. The station may be offline or using a format this browser cannot play.";
       default: return "This stream is unavailable right now.";
     }
   }
@@ -42,19 +80,32 @@
       this.sleepUntil = 0;
       this._timer = 0;
       this._loadToken = 0;
-      this._volume = 0.85;
-      this._muted = false;
+      this._volume = readVolume();
+      this._muted = this._volume === 0;
+      this._lastAudible = this._volume > 0 ? this._volume : DEFAULT_VOLUME;
       this._intentionalStop = false;
+      this._insecureTried = false;
       this._hls = canPlayHls();
 
-      try {
-        var saved = Number(localStorage.getItem("muzic-radio-volume"));
-        if (isFinite(saved) && saved >= 0 && saved <= 1) this._volume = saved;
-      } catch (error) {}
-
-      this.audio.volume = this._muted ? 0 : this._volume;
+      this._applyVolume();
       this._bindAudio();
       this._bindMediaSession();
+    }
+
+    _applyVolume() {
+      /* Keep <audio>.muted false so the volume level remains the single source
+         of truth, and make sure a loaded stream always starts audible. */
+      if (!this.audio) return;
+      this.audio.muted = false;
+      this.audio.volume = (!this._muted && this._volume > 0) ? this._volume : 0;
+    }
+
+    _saveVolume() {
+      try { localStorage.setItem(VOLUME_KEY, String(this._volume)); } catch (error) {}
+    }
+
+    _errorText(error) {
+      return errorMessage(error, this._insecureTried);
     }
 
     get current() {
@@ -86,6 +137,7 @@
         this._setState({ buffering: true });
       });
       audio.addEventListener("playing", () => {
+        this._applyVolume();
         if ("mediaSession" in navigator) navigator.mediaSession.playbackState = "playing";
         this._setState({ playing: true, buffering: false, error: null });
       });
@@ -105,14 +157,10 @@
       });
       audio.addEventListener("error", () => {
         if (this._intentionalStop) return;
-        var message = errorMessage(audio.error);
-        if (this._insecureTried) {
-          message += " This station publishes an insecure HTTP stream; the secure site tried its HTTPS address instead.";
-        }
         this._setState({
           playing: false,
           buffering: false,
-          error: message
+          error: this._errorText(audio.error)
         });
       });
     }
@@ -217,7 +265,7 @@
       this._insecureTried = !!resolved.insecure;
       this._setState({ buffering: true, error: null });
       this.audio.src = resolved.url;
-      this.audio.volume = this._muted ? 0 : this._volume;
+      this._applyVolume();
       this.audio.load();
 
       if (!autoplay) return;
@@ -237,8 +285,7 @@
           this._setState({
             playing: false,
             buffering: false,
-            error: errorMessage(this.audio.error) +
-              (this._insecureTried ? " This station publishes an insecure HTTP stream; the secure site tried its HTTPS address instead." : "")
+            error: this._errorText(this.audio.error)
           });
         });
       }
@@ -255,8 +302,7 @@
             this._setState({
               playing: false,
               buffering: false,
-              error: errorMessage(this.audio.error) +
-                (this._insecureTried ? " This station publishes an insecure HTTP stream; the secure site tried its HTTPS address instead." : "")
+              error: this._errorText(this.audio.error)
             });
           });
         }
@@ -359,18 +405,31 @@
     }
 
     setVolume(value) {
-      var volume = Math.max(0, Math.min(1, Number(value)));
+      var volume = Number(value);
       if (!isFinite(volume)) return;
+      volume = Math.max(0, Math.min(1, volume));
       this._volume = volume;
-      this._muted = volume === 0;
-      this.audio.volume = volume;
-      try { localStorage.setItem("muzic-radio-volume", String(volume)); } catch (error) {}
+      if (volume > 0) {
+        this._muted = false;
+        this._lastAudible = volume;
+      } else {
+        /* An explicit 0 is a real user choice, so persist it and keep it. */
+        this._muted = true;
+      }
+      this._applyVolume();
+      this._saveVolume();
       this._emit("volume", { volume: this._volume, muted: this._muted });
     }
 
     toggleMute() {
-      this._muted = !this._muted;
-      this.audio.volume = this._muted ? 0 : this._volume;
+      if (this._muted || this._volume <= 0) {
+        this._muted = false;
+        if (this._volume <= 0) this._volume = this._lastAudible || DEFAULT_VOLUME;
+        this._saveVolume();
+      } else {
+        this._muted = true;
+      }
+      this._applyVolume();
       this._emit("volume", { volume: this._volume, muted: this._muted });
     }
 

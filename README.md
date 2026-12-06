@@ -1,297 +1,160 @@
-# MUZIC website
+<p align="center">
+  <img src="assets/og-card.png" alt="MUZIC — your music, your way" width="820">
+</p>
 
-A centered landing page, a local-first web player, an online radio room, the
-privacy policy and the Terms of Service Play Console needs — all in one
-hash-routed document. It takes
-its atmosphere from exoplan.io — a dark stage, one wide green bloom, lots of
-air — and its bones from Zune / Windows Phone Metro: thin oversized type,
-uppercase micro-labels, flat hairline tiles and a kinetic label strip. A
-floating top pill that slides away on scroll, a bottom page switcher, a Metro
-tile library, light parallax, one accent gradient (mint → cyan → blue),
-light/dark themes, and a dependency-free globe for live radio.
+<h1 align="center">MUZIC</h1>
 
-```
-muzic-site/
-├── index.html              single-page shell: home, player, radio, privacy, terms
-├── player.html             redirect to index.html#/player
-├── radio.html              redirect to index.html#/radio
-├── privacy.html            redirect to index.html#/privacy  ← Play Console policy URL
-├── terms.html              redirect to index.html#/terms    ← Play Console trader ToS URL
-├── manifest.webmanifest    PWA manifest (square 192/512 icons, player/radio shortcuts)
-├── sw.js                   offline shell cache
-├── .nojekyll               keep GitHub Pages from running Jekyll
+<p align="center">
+  <strong>A private, local-first Android music player — and a matching static web site with a local player and a full-screen live-radio globe.</strong>
+</p>
+
+<p align="center">
+  <a href="https://Lusan-senu.github.io/Muzic-Site/">Live site</a> ·
+  <a href="https://Lusan-senu.github.io/Muzic-Site/#/player">Web player</a> ·
+  <a href="https://Lusan-senu.github.io/Muzic-Site/#/radio">Live radio</a> ·
+  <a href="https://Lusan-senu.github.io/Muzic-Site/#/privacy">Privacy</a> ·
+  <a href="https://Lusan-senu.github.io/Muzic-Site/#/terms">Terms</a>
+</p>
+
+MUZIC plays the music already on your device. The site is plain HTML, CSS and JavaScript: no build step, no framework, no account, no ads and no analytics SDKs. The web player keeps your files on your disk; the radio room puts live stations on a real, zoomable world map.
+
+> The Android app is still in development. The web player and live radio are live now.
+
+## What is live
+
+The site is one hash-routed document, so the theme and playback survive navigation. These five routes are available:
+
+| Route | Page | What it does |
+| --- | --- | --- |
+| [`#/`](https://Lusan-senu.github.io/Muzic-Site/) | **Home** | Introduces MUZIC and links to the player, radio and legal pages. |
+| [`#/player`](https://Lusan-senu.github.io/Muzic-Site/#/player) | **Web player** | Plays local audio files in the browser. Nothing is uploaded. |
+| [`#/radio`](https://Lusan-senu.github.io/Muzic-Site/#/radio) | **Live radio** | Full-screen MapLibre globe with CARTO basemaps and the Radio Browser directory. |
+| [`#/privacy`](https://Lusan-senu.github.io/Muzic-Site/#/privacy) | **Privacy policy** | How the app and site handle data, permissions and third-party services. |
+| [`#/terms`](https://Lusan-senu.github.io/Muzic-Site/#/terms) | **Terms of Service** | The rules for using MUZIC, including the trial and one-time unlock. |
+
+[`player.html`](player.html), [`radio.html`](radio.html), [`privacy.html`](privacy.html) and [`terms.html`](terms.html) are small redirect stubs so older and direct URLs keep working.
+
+## Highlights
+
+- **Private by default.** No account, no ads and no analytics SDKs. There is no MUZIC server that stores your library.
+- **Local-only web player.** Pick files or link a folder and playback happens in your browser. Audio is never uploaded, and folder linking uses the File System Access API where available so tracks are read in place instead of copied into browser storage.
+- **Metadata without extra services.** The player reads ID3v2, MP4 and FLAC tags and cover art locally, falls back to clean filenames, and keeps a lightweight library index in IndexedDB. Search, shuffle/repeat, likes, drag-and-drop and Media Session controls are included.
+- **Metro meets Material 3 Expressive.** Oversized type, flat tiles, a kinetic label strip and a colour palette sampled from album artwork, with a light/dark theme that follows you across views and tabs.
+- **A real radio globe.** Drag, scroll and zoom from the whole planet down to street level. Station dots, favourites, search, genre/country/language filters, recents, a sleep timer, volume/mute, media keys, native share, copy-link and station deep links are all built in.
+- **One audio source at a time.** Starting a radio station pauses local music; opening the web player pauses the radio. The two outputs never layer.
+- **Installable shell, honest offline.** A web app manifest and service worker cache the site's own files so the shell opens without a connection. They never cache audio: local tracks come from your disk and radio needs the network.
+
+## How the radio works
+
+**Directory.** Stations come from the public [Radio Browser](https://www.radio-browser.info/) directory. There is no API key, no account and no proxy. The browser contacts a Radio Browser mirror over HTTPS, with alternative mirrors and timeouts if one is unavailable.
+
+**Map.** The globe is [MapLibre GL JS](https://maplibre.org/) using CARTO Dark Matter (dark theme) and Positron (light theme) styles, built on OpenStreetMap data. The map starts as a globe and reveals street-level detail as you zoom in. OpenStreetMap and CARTO attribution is shown on the map. MapLibre is vendored in [`assets/vendor/`](assets/vendor/), so there is no runtime CDN script.
+
+**Streams.** On the HTTPS site, stream URLs are upgraded from HTTP to HTTPS before playback because browsers block mixed-content audio. Some stations only publish plain HTTP; those are reported clearly instead of failing silently, and the search filters include an HTTPS-only option.
+
+**Privacy.** Requests go directly from the visitor's browser, not through a MUZIC server. Loading the radio room contacts Radio Browser (directory) and CARTO/OpenStreetMap hosts (map styles, tiles, glyphs and sprites). Choosing a station contacts that station's stream and logo host, and opening its website or homepage link contacts the broadcaster. Those providers see the visitor's IP address and normal request metadata under their own policies. Favourites, recents and volume stay in local browser storage.
+
+## Project structure
+
+```text
+.
+├── index.html                  single-page shell for all five views
+├── player.html                 redirect to index.html#/player
+├── radio.html                  redirect to index.html#/radio
+├── privacy.html                redirect to index.html#/privacy
+├── terms.html                  redirect to index.html#/terms
+├── manifest.webmanifest        PWA manifest, icons and player/radio shortcuts
+├── sw.js                       offline shell cache; audio is never cached
+├── .nojekyll                   keep GitHub Pages from running Jekyll
 ├── assets/
-│   ├── style.css           design system + light/dark tokens + dormant ASCII styles
-│   ├── player.css          Metro tile grid, now-playing dock and mini-player
-│   ├── radio.css           full-screen map chrome, browse drawer, station sheets and live player
-│   ├── app.js              theme, top/bottom chrome, parallax, reveals
-│   ├── router.js           hash router for #/ , #/player, #/radio and #/privacy
-│   ├── app-icon.png        192 px app logo
-│   ├── app-icon-192.png    PWA icon
-│   ├── app-icon-512.png    PWA icon (also maskable)
-│   ├── og-card.png         social preview (1024×500)
+│   ├── style.css               design system, light/dark tokens, home page
+│   ├── player.css              player layout, coverflow, now-playing dock
+│   ├── radio.css               full-screen map chrome, drawer, sheets, transport
+│   ├── app.js                  theme, header, parallax, reveals
+│   ├── router.js               hash router for all five routes
+│   ├── app-icon.png            site icon
+│   ├── app-icon-192.png        PWA icon
+│   ├── app-icon-512.png        PWA icon
+│   ├── app-icon-maskable-512.png
+│   ├── og-card.png             social preview card used above
 │   ├── player/
-│   │   ├── store.js        IndexedDB library + playback-state persistence
-│   │   ├── metadata.js     ID3v2 / MP4 / FLAC tag + cover reader
-│   │   ├── library.js      file ingestion, dedupe, restore, object-URL lifecycle
-│   │   ├── audio-engine.js queue, shuffle/repeat, Media Session bridge
-│   │   ├── coverflow.js    size-aware tile grid, wheel-to-horizontal scrolling
-│   │   └── player-app.js   page controller and DOM rendering
-│   ├── vendor/
-│   │   ├── maplibre-gl.js  vendored MapLibre GL JS (BSD-3-Clause)
-│   │   ├── maplibre-gl.css MapLibre control styling
-│   │   └── maplibre-gl.LICENSE.txt
-│   └── radio/
-│       ├── radio-api.js    Radio Browser client: mirrors, validation, timeouts
-│       ├── radio-store.js  favourites, recents and directory cache
-│       ├── radio-time.js   station local time (state/country/longitude)
-│       ├── radio-audio.js  live stream engine, queue, sleep timer, Media Session
-│       ├── radio-globe.js  MapLibre globe: CARTO basemaps, dots, fly-to, auto-rotate
-│       └── radio-app.js    radio page controller and DOM rendering
+│   │   ├── store.js            IndexedDB library and playback state
+│   │   ├── metadata.js         ID3v2/MP4/FLAC tag and cover reader
+│   │   ├── library.js          import, dedupe, restore, file handles
+│   │   ├── audio-engine.js     queue, shuffle/repeat, Media Session
+│   │   ├── coverflow.js        cover shelf, wheel and drag navigation
+│   │   └── player-app.js       player page controller and rendering
+│   ├── radio/
+│   │   ├── radio-api.js        Radio Browser client, mirrors, validation
+│   │   ├── radio-store.js      favourites, recents and directory cache
+│   │   ├── radio-time.js       station local time
+│   │   ├── radio-audio.js      stream engine, volume, sleep timer, Media Session
+│   │   ├── radio-globe.js      MapLibre globe, CARTO styles, station dots
+│   │   └── radio-app.js        radio page controller and rendering
+│   └── vendor/
+│       ├── maplibre-gl.js      vendored MapLibre GL JS
+│       ├── maplibre-gl.css     MapLibre control styling
+│       └── maplibre-gl.LICENSE.txt
 └── README.md
 ```
 
-No build step and no dependencies. Open `index.html` in a browser to preview.
-Everything except the app icon is text, with no external fonts, no framework and no
-trackers.
+## Run locally
 
-The views live in one document and are selected by the hash, so playback,
-the library, the theme and a live stream survive navigation. `player.html`,
-`radio.html` and `privacy.html` remain as tiny redirect stubs for old links and
-direct URLs.
-
-## Web player
-
-`index.html#/player` is a local-first music player. It reads files directly in the
-browser; nothing is uploaded and there is no account or server.
-
-- **Add files** uses a normal multi-file picker, which works on desktop, Android and
-  iOS. **Add folder** uses the File System Access API on Chromium desktop and falls
-  back to `webkitdirectory` elsewhere.
-- Drag a selection or a folder onto the page to import it. Files are deduplicated by
-  name, size and modification time.
-- Tags are read without a library: ID3v2 for MP3, MP4 atoms for M4A/AAC and Vorbis
-  comments plus pictures for FLAC. Everything else falls back to a cleaned filename
-  and the parent folder name.
-- **Folders are linked, not copied.** Add folder keeps a `FileSystemFileHandle` for
-  each track in IndexedDB (`muzic-web`) along with lightweight metadata and a small
-  cover thumbnail. The audio bytes never enter browser storage, so a 10 GB folder does
-  not cost another 10 GB of disk. Chrome may ask once for read permission after a
-  reload; the original files are opened directly from where they live.
-- Add files and drag-and-drop cannot give the page a durable handle, so those tracks
-  are session-only. They are never copied into IndexedDB either.
-- Database version 3 drops the old v2 records that stored whole audio blobs, and
-  reclaims that space when the player is next opened.
-- The library is a Metro-style tile field: large and small square covers flow in columns
-  with the song title and artist over a gradient inside each tile. The mouse wheel over
-  the grid pans it right-to-left; trackpad, touch, ←/→ and Home/End also work. Clicking a
-  tile plays it.
-- On the player page the chrome is Material 3 Expressive: tonal rounded surfaces,
-  springy motion and a colour palette sampled from the current album artwork. The
-  home, radio and privacy views keep the fixed mint/cyan chrome palette.
-- Playback uses one `HTMLAudioElement`, a queue with shuffle and repeat modes, and
-  the Media Session API for lock-screen / media-key metadata. Because the four
-  views share the document, music keeps playing when you visit the home or privacy
-  view; a compact mini-player appears there with play/pause and next. Opening the
-  radio page pauses local music so the two audio outputs never overlap.
-- Object URLs for audio and cover blobs are revoked when the library is cleared.
-  **Clear** removes the IndexedDB records as well.
-- The theme is shared across views and open tabs through the `storage` event.
-
-The page is split into a persistence layer, a metadata reader, a library model, a
-playback engine, the cover-flow tile controller, a router and a page controller. Each module
-uses classic deferred scripts under one `window.Muzic` namespace, so `file://`
-previews still work and there is no bundler.
-
-## Live radio
-
-`index.html#/radio` is a full radio room built on the public
-[Radio Browser](https://www.radio-browser.info/) directory. It mirrors the Android
-radio screen's feature set and adds web-specific sharing and a persistent
-transport.
-
-- **A real globe with street maps.** The page is a full-viewport MapLibre GL
-  globe on the CARTO Dark Matter (dark) / Positron (light) basemaps, the same
-  setup as the Android radio screen. It starts at `[0, 20]`, zoom `1.5`; drag,
-  wheel/pinch and double-click zoom down to street level. The most-clicked
-  geo-tagged stations are dots; favourite and selected stations get their own
-  colour and the selected station pulses. Click a dot to fly in and open the
-  station sheet. Auto-rotation pauses on touch/scroll and resumes at globe zoom.
-- **Minimal chrome.** The map fills the page. A floating glass bar holds the
-  search field and Browse/Surprise actions; the Discover, Favourites and Search
-  lists live in a drawer that stays closed until you ask for it. Map zoom/reset
-  controls and the OpenStreetMap/CARTO credit sit over the globe.
-- **Discover** shows popular stations, six genre collections and four country
-  collections, then browse chips for genres, countries and languages. Every
-  browse chip opens a filtered search.
-- **Favourites** and **recently played** are kept in `localStorage`, on this
-  device only. Up to 300 favourites and 40 recents are stored as validated
-  station snapshots.
-- **Search** runs against the directory with a 450 ms debounce. It supports a
-  free-text query plus country, genre and language from browse, and filters for
-  online-only, HTTPS-only, minimum bitrate and codec. Sort by popularity, A–Z or
-  votes. Active filters are removable chips.
-- **Station sheet** shows the logo, place, local time, codec, bitrate, HLS and
-  online/HTTPS state, tags, votes and plays. Play/pause, favourite, stop, retry,
-  sleep timer, the station's own website, native share and a deep link are all
-  available.
-- **Persistent live player** sits above the bottom switcher on every view while
-  radio is active. It has previous/next through the current queue, play/pause,
-  stop, retry, buffering, a volume slider with mute, and a sleep timer
-  (15–90 minutes). Starting a radio station pauses local music; opening the web
-  player pauses the radio, so the two outputs never layer.
-- **Media Session** publishes the station name, place and favicon, so lock-screen
-  and keyboard media keys work.
-- **Deep links** look like `#/radio?station=<stationuuid>` and open the station
-  sheet. The hash is updated with `history.replaceState` while a station is
-  selected so copying the address is enough to share it.
-
-### How radio stays secure
-
-The site is public and static, so every request leaves from the visitor's
-browser. The radio code is written for that:
-
-- The API host is allowlisted and HTTPS-only (`*.api.radio-browser.info`); the
-  directory is reached through a mirror list with timeouts and retries, never a
-  hard-coded single server.
-- MapLibre is vendored locally (no runtime CDN script); the basemap style, vector
-  tiles, glyphs and sprites come from CARTO over HTTPS (`*.basemaps.cartocdn.com`)
-  with OpenStreetMap/CARTO attribution shown on the page.
-- Station names, tags and every other directory field are rendered with
-  `textContent`, never `innerHTML`. Stored snapshots are re-validated on read.
-- Only `http:`/`https:` stream, logo and homepage URLs are accepted. Logos are
-  upgraded to HTTPS and use `referrerpolicy="no-referrer"`; external website
-  links open with `noopener noreferrer`.
-- Streams are always tried over HTTPS. Browsers refuse mixed-content audio on an
-  HTTPS page, so an HTTP-only station is explained rather than silently failing.
-- `index.html` sends a Content-Security-Policy that limits scripts/styles/images
-  and media to the site, HTTPS, the Radio Browser API and CARTO's map hosts, plus
-  a `no-referrer` policy. MapLibre's worker is restricted to `self` and `blob:`.
-- Favourites and recents never leave the browser. Playing a station contacts
-  Radio Browser (for the directory and a click count) and the station's own
-  server (for audio and artwork). The privacy policy lists both.
-
-The radio page is split the same way as the player: a network client, a local
-store, a time-zone helper, a stream engine, a MapLibre globe wrapper and a page
-controller. No frameworks, no bundler, no API keys and no server.
-
-### Quick local preview
+From the repository root:
 
 ```bash
-cd muzic-site
 python3 -m http.server 8000
-# open http://localhost:8000/           (home)
-#      http://localhost:8000/#/player   (player)
-#      http://localhost:8000/#/radio    (live radio)
-#      http://localhost:8000/#/privacy  (policy)
 ```
 
-IndexedDB is more reliable over `http://` than `file://`; use the local server when
-testing that the library survives a reload. The radio directory also needs a
-network connection for its first load; afterwards the small directory responses
-are cached in `localStorage` for a few hours.
+Then open:
 
-## Chrome
-
-- A pill floats 14 px from the top, centered, with the logo, Home, Player, Radio,
-  Privacy and a theme toggle. It only exists while the page is at the top.
-- Scrolling away slides it up and out, then a short icon-only page switcher rises from
-  the bottom with Home, Player, Radio, Privacy and the theme toggle.
-- Returning to the top slides the switcher away and restores the pill.
-- The web player and live radio pages have no top bar at all; their bottom
-  switchers are always visible.
-- On radio, the live transport sits directly above that switcher. The web
-  player's now-playing dock and the radio transport are never shown together:
-  starting one pauses the other.
-- When the local mini-player appears on the home or privacy view, it sits above the bottom
-  switcher instead of covering it. Navigating to radio pauses local music first.
-
-## Parallax
-
-`app.js` writes the scroll position to `--sy` on `<html>`; elements with
-`data-parallax` read it:
-
-```html
-<span class="ring ring-1" data-parallax style="--speed:0.20"></span>
+```text
+http://localhost:8000/           home
+http://localhost:8000/#/player   web player
+http://localhost:8000/#/radio    live radio
+http://localhost:8000/#/privacy  privacy policy
+http://localhost:8000/#/terms    Terms of Service
 ```
 
-The value is multiplied by the scroll offset: positive speeds make a layer lag behind
-the page, negative speeds drift the other way. The background orbs and the hero copy use
-different speeds for depth. `prefers-reduced-motion` turns it all off.
+Use the local server rather than opening [`index.html`](index.html) as a `file://` URL: IndexedDB and saved File System Access handles are more reliable over HTTP, and the service worker only registers on `http:` or `https:`. The radio room needs a network connection for the directory, map tiles and streams on first use; the shell itself can open from the service-worker cache afterwards.
 
-## Light / dark
+## Deploy on GitHub Pages
 
-- Theme is chosen in an inline script before first paint, so there is no flash.
-- Saved choice → OS `prefers-color-scheme` → dark.
-- The sun/moon button stores the choice in `localStorage` (`muzic-theme`); the OS is
-  followed only until the visitor picks one.
-- A `storage` listener applies the choice in every open tab and every standalone
-  page, so the theme never drifts between home, player, radio and privacy.
-- `<meta name="theme-color">` is updated for the mobile browser chrome.
+The repository is [Lusan-senu/Muzic-Site](https://github.com/Lusan-senu/Muzic-Site). There is no build step, so the repository root is the published site.
 
-## The ASCII headset is disabled (code kept)
+1. Push the site to the `main` branch.
+2. In the repository, open **Settings → Pages**.
+3. Under **Build and deployment**, choose **Deploy from a branch**.
+4. Select branch **`main`** and folder **`/ (root)`**, then **Save**.
+5. Wait a minute or two for the deployment, then open:
 
-The rotating ASCII turntable is not loaded (it cost ~485 KB of frames). The dormant
-renderer remains in `assets/app.js` and the styles at the bottom of `assets/style.css`;
-the frame data is not part of this repository.
+- Home: <https://Lusan-senu.github.io/Muzic-Site/>
+- Privacy page: <https://Lusan-senu.github.io/Muzic-Site/privacy.html>
+- Terms page: <https://Lusan-senu.github.io/Muzic-Site/terms.html>
 
-## Before publishing
+The legal `.html` files redirect to the corresponding hash routes. Keep [`.nojekyll`](.nojekyll), [`manifest.webmanifest`](manifest.webmanifest), [`sw.js`](sw.js) and the [`assets/`](assets/) folder at the repository root so the PWA and offline shell continue to work.
 
-The policy already uses `themuzicapp@gmail.com`, and the app no longer declares location
-or All-files access, so those older checklist items are done.
+## Privacy and security
 
-1. **Download button.** Until the first Play release the hero shows a non-clickable
-   “Coming soon on Google Play” pill. Once the store page is live, replace the `btn-soon`
-   span in `index.html` with an anchor to
-   `https://play.google.com/store/apps/details?id=com.muzic.player`.
-2. **Privacy URL.** After publishing, use
-   `https://Lusan-senu.github.io/Muzic-Site/privacy.html` in Play Console and in the app's
-   About screen.
+- **Public and static.** The repository contains no server code, database, secrets or API keys. Everything visitors see is served from GitHub Pages.
+- **Content Security Policy.** [`index.html`](index.html) sets a CSP that restricts scripts and styles, limits images and media to local files, `data:`, `blob:` and HTTPS sources, and allows connections only to Radio Browser mirrors and CARTO basemap hosts. MapLibre's worker is restricted to `self` and `blob:`.
+- **Vendored map engine.** MapLibre GL JS is served from this site, not a third-party CDN. Its BSD-3-Clause license is included at [`assets/vendor/maplibre-gl.LICENSE.txt`](assets/vendor/maplibre-gl.LICENSE.txt).
+- **Allowlisted hosts.** The Radio Browser host pattern and CARTO map hosts are validated over HTTPS. Station fields are treated as untrusted text, URLs are limited to `http(s)`, and logos are upgraded to HTTPS where possible.
+- **Local browser storage.** The local player keeps library metadata, cover thumbnails and file handles in IndexedDB (`muzic-web`); audio bytes are not copied there. Theme, liked tracks, radio favourites (up to 300), recents (up to 40) and radio volume are kept in `localStorage`.
+- **No uploads.** Local audio never leaves the browser. The service worker caches only same-origin shell files and bypasses ranged audio requests, so it does not store music or radio streams.
+- **Third-party requests are visible.** Radio playback contacts the directory, map providers and the selected station directly. There is no MUZIC proxy to hide or log those requests.
 
-## Publish free on GitHub Pages
+## Credits and licensing
 
-1. On GitHub, create a **new public repository** named `Muzic-Site` (no README or
-   license; this repository already has them).
-2. Push this repository:
+- **MapLibre GL JS** — BSD-3-Clause. The vendored build and license are in `assets/vendor/`.
+- **CARTO basemaps** — Dark Matter and Positron styles, built on **OpenStreetMap** data. Attribution is displayed on the radio map; use of the tiles and data is subject to CARTO's and OpenStreetMap's terms.
+- **Radio Browser** — public-domain station directory data. Station streams, logos, names and websites remain the property of their broadcasters and are used only when a visitor chooses to play or open them.
+- **MUZIC branding** — the name, wordmark, app icon, `og-card.png` and site design are project branding. The repository does not grant a separate open-source license for the MUZIC name or artwork.
 
-   ```bash
-   git remote add origin https://github.com/Lusan-senu/Muzic-Site.git
-   git branch -M main
-   git push -u origin main
-   ```
+## Status and roadmap
 
-   Push the whole repository, not selected files: `manifest.webmanifest`, `sw.js`,
-   `.nojekyll` and `assets/` are required for the PWA and the offline shell.
-3. **Settings → Pages** → Source: *Deploy from a branch* → `main`, folder `/ (root)` → Save.
-4. Wait 1–2 minutes, then open:
-   - `https://Lusan-senu.github.io/Muzic-Site/`
-   - `https://Lusan-senu.github.io/Muzic-Site/privacy.html` ← paste this in Play Console
+**Live now:** the home page, local web player, full-screen live radio and the privacy and terms pages, all installable as a PWA.
 
-Verify in a private window — it must load without logging in.
+**Android:** MUZIC is in active development. A Google Play release is coming soon; the site currently shows a non-clickable “Coming soon on Google Play” label, and this repository does not contain an APK or a downloadable Android build.
 
-## Where the privacy URL goes
-
-- Play Console → **App content → Privacy policy**
-- Play Console → **Store presence → Store listing → Privacy policy**
-- Play Console → **Trader status → Terms of Service**:
-  `https://lusan-senu.github.io/Muzic-Site/terms.html`
-- The app's own About screen (the Support & legal section)
-
-## Notes
-
-- The page has no open-source or GitHub links; the only external links are the Play Store
-  download button (plus `mailto:` for contact), Radio Browser attribution and a
-  station's own website when you open its sheet.
-- Radio station data is public domain from Radio Browser; station streams, logos
-  and websites remain the property of their broadcasters. The globe uses CARTO
-  basemaps with OpenStreetMap data; both are credited on the page and handle the
-  request under their own policies. MapLibre GL JS is vendored under
-  BSD-3-Clause.
-- Features are flat cells on a 1 px hairline grid (3 → 2 → 1 columns) — no boxes, no
-  shadows, no rounded cards.
-- The hero has no decorative circles: just the green bloom, the type and the button.
-- The ticker under the hero is the Metro-style label strip.
-- The band is a rounded panel with the privacy link; the policy page reuses the same
-  header, theme and parallax orbs.
-- `prefers-reduced-motion` disables reveals and parallax.
-- The policy prints cleanly: Ctrl+P gives a white page without navigation.
+**Next:** publish the Android app on Google Play. The Play Store listing will be at [play.google.com/store/apps/details?id=com.muzic.player](https://play.google.com/store/apps/details?id=com.muzic.player) once the release is available.

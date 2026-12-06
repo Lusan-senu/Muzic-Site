@@ -3,7 +3,7 @@
    is never touched here: tracks are read from the visitor's disk through the
    File System Access API, so they cost no cache space. Bump VERSION when you
    publish changes, and the old cache is dropped on the next visit. */
-const VERSION = "muzic-shell-v19";
+const VERSION = "muzic-shell-v20";
 
 const SHELL = [
   "./",

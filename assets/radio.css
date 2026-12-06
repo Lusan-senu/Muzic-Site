@@ -962,6 +962,40 @@ body.radio-drawer-open .radio-idle-hint{
 }
 .radio-player-controls [data-radio-action="toggle"]:hover{background-color:var(--accent);background-image:var(--cta-bg);color:var(--cta-fg)}
 .radio-player-controls [data-radio-action="toggle"] .icon--fill{fill:currentColor}
+.radio-player-controls [data-radio-action="volume"].is-muted{color:var(--accent)}
+
+/* Compact volume popover: anchored to the transport, above the mobile bar. */
+.radio-volume-popover{
+  position:absolute;
+  right:8px;
+  bottom:calc(100% + 9px);
+  z-index:2;
+  display:flex;align-items:center;gap:9px;
+  width:min(252px,calc(100vw - 32px));
+  min-height:46px;
+  padding:6px 11px 6px 6px;
+  border:1px solid var(--head-border);border-radius:15px;
+  background:var(--head-bg);
+  box-shadow:var(--head-shadow);
+  -webkit-backdrop-filter:blur(18px) saturate(160%);
+  backdrop-filter:blur(18px) saturate(160%);
+}
+.radio-volume-mute{width:34px;height:34px;color:var(--accent)}
+.radio-volume-mute[aria-pressed="true"]{color:var(--dim);background:var(--head-hover)}
+.radio-volume-range{
+  flex:1;min-width:0;height:34px;margin:0;
+  accent-color:var(--accent);
+  cursor:pointer;
+}
+.radio-volume-range:focus-visible,
+.radio-volume-mute:focus-visible,
+#radio-volume-toggle:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.radio-volume-value{
+  min-width:3ch;flex:none;
+  font-size:10px;font-weight:700;letter-spacing:.04em;
+  color:var(--dim);text-align:right;
+  font-variant-numeric:tabular-nums;
+}
 .radio-player-spinner{
   width:15px;height:15px;flex:none;margin:0 5px;
   border:2px solid var(--line-2);border-top-color:var(--accent);
@@ -1023,6 +1057,18 @@ body.has-radio .toast-region{
     gap:5px;
   }
   .radio-map-btn{width:36px;height:36px;border-radius:11px}
+  /* Keep the transport popover clear of the zoom stack: shift it left by the
+     control column and hide the non-interactive map caption behind it. */
+  .radio-volume-popover{
+    right:calc(max(8px, env(safe-area-inset-right, 0px)) + 44px);
+    width:min(252px, calc(100vw - 76px));
+  }
+  body.radio-volume-open .radio-map-meta,
+  body.radio-volume-open .radio-idle-hint{
+    opacity:0;
+    visibility:hidden;
+    transition:opacity .2s var(--ease),visibility 0s .2s;
+  }
   .radio-map-meta{
     left:max(10px, env(safe-area-inset-left, 0px));
     max-width:calc(100% - 66px);

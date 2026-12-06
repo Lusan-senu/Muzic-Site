@@ -46,6 +46,11 @@
     playerSub: $("radio-player-sub"),
     playerSpinner: $("radio-player-spinner"),
     playerControls: $("radio-player-controls"),
+    volumeToggle: $("radio-volume-toggle"),
+    volumePopover: $("radio-volume-popover"),
+    volumeMute: $("radio-volume-mute"),
+    volumeRange: $("radio-volume-range"),
+    volumeValue: $("radio-volume-value"),
     toasts: $("toasts"),
     audio: $("radio-audio")
   };
@@ -815,8 +820,10 @@
       "radio-icon-btn radio-row-play");
     play.firstChild.classList.add("icon--fill");
     play.addEventListener("click", function () {
-      if (current) player.toggle();
-      else playStation(station, list);
+      if (current) {
+        if (state.error) player.retry();
+        else player.toggle();
+      } else playStation(station, list);
     });
     row.appendChild(play);
     return row;
@@ -1077,6 +1084,60 @@
     return "Sleep timer: " + minutes + " min left";
   }
 
+  function volumeMuted() {
+    return player.muted || player.volume <= 0;
+  }
+
+  function volumeOpen() {
+    return !!(els.volumePopover && !els.volumePopover.hidden);
+  }
+
+  function updateVolumeUI() {
+    var muted = volumeMuted();
+    var percent = Math.round(player.volume * 100);
+    if (els.volumeRange) {
+      if (document.activeElement !== els.volumeRange) els.volumeRange.value = String(percent);
+      els.volumeRange.setAttribute("aria-valuetext", muted ? "Muted" : percent + " percent");
+    }
+    if (els.volumeValue) els.volumeValue.textContent = muted ? "Muted" : percent + "%";
+    if (els.volumeMute) {
+      clear(els.volumeMute);
+      els.volumeMute.appendChild(icon(muted ? "volume-muted" : "volume"));
+      els.volumeMute.setAttribute("aria-label", muted ? "Unmute radio" : "Mute radio");
+      els.volumeMute.setAttribute("aria-pressed", muted ? "true" : "false");
+      els.volumeMute.title = muted ? "Unmute radio" : "Mute radio";
+    }
+    if (els.volumeToggle) {
+      clear(els.volumeToggle);
+      els.volumeToggle.appendChild(icon(muted ? "volume-muted" : "volume"));
+      els.volumeToggle.classList.toggle("is-muted", muted);
+      els.volumeToggle.setAttribute("aria-label",
+        muted ? "Volume, muted" : "Volume, " + percent + " percent");
+    }
+  }
+
+  function openVolumePopover() {
+    if (!els.volumePopover) return;
+    updateVolumeUI();
+    els.volumePopover.hidden = false;
+    document.body.classList.add("radio-volume-open");
+    if (els.volumeToggle) els.volumeToggle.setAttribute("aria-expanded", "true");
+    if (els.volumeRange) {
+      try { els.volumeRange.focus({ preventScroll: true }); }
+      catch (error) { els.volumeRange.focus(); }
+    }
+  }
+
+  function closeVolumePopover(restoreFocus) {
+    if (!els.volumePopover || els.volumePopover.hidden) return;
+    els.volumePopover.hidden = true;
+    document.body.classList.remove("radio-volume-open");
+    if (els.volumeToggle) {
+      els.volumeToggle.setAttribute("aria-expanded", "false");
+      if (restoreFocus) els.volumeToggle.focus();
+    }
+  }
+
   function updateSleepButton() {
     if (!els.playerControls) return;
     var timer = els.playerControls.querySelector('[data-radio-action="timer"]');
@@ -1095,6 +1156,7 @@
     var active = state.playing || state.buffering || !!state.error;
     var show = radioView ? (hasStation || !localMini) : (view !== "player" && hasStation && active);
     if (els.player) els.player.hidden = !show;
+    if (!show) closeVolumePopover(false);
     document.body.classList.toggle("has-radio", show);
     window.dispatchEvent(new CustomEvent("muzic:radiochange", {
       detail: { visible: show, playing: state.playing, station: state.current }
@@ -1145,6 +1207,7 @@
     els.player.classList.toggle("is-playing", state.playing);
     els.player.classList.toggle("is-buffering", state.buffering);
     els.player.classList.toggle("has-error", !!state.error);
+    updateVolumeUI();
     syncChrome();
   }
 
@@ -1686,11 +1749,43 @@
           player.previous();
         } else if (name === "next") {
           player.next(true);
+        } else if (name === "volume") {
+          if (volumeOpen()) closeVolumePopover(true);
+          else openVolumePopover();
         } else if (name === "timer") {
           openSleepTimer();
         }
       });
     }
+
+    if (els.volumeMute) {
+      els.volumeMute.addEventListener("click", function () {
+        player.toggleMute();
+        updateVolumeUI();
+      });
+    }
+
+    if (els.volumeRange) {
+      els.volumeRange.addEventListener("input", function () {
+        player.setVolume(Number(els.volumeRange.value) / 100);
+        updateVolumeUI();
+      });
+    }
+
+    document.addEventListener("pointerdown", function (event) {
+      if (!volumeOpen()) return;
+      if (els.volumePopover.contains(event.target)) return;
+      if (els.volumeToggle && els.volumeToggle.contains(event.target)) return;
+      closeVolumePopover(false);
+    }, true);
+
+    document.addEventListener("keydown", function (event) {
+      if (event.key !== "Escape" || !volumeOpen()) return;
+      event.preventDefault();
+      closeVolumePopover(true);
+    });
+
+    updateVolumeUI();
 
     if (els.playerOpen) {
       els.playerOpen.addEventListener("click", function () {
@@ -1771,6 +1866,10 @@
     player.addEventListener("queue", function (event) {
       state.queue = event.detail.queue || [];
       renderBar();
+    });
+
+    player.addEventListener("volume", function () {
+      updateVolumeUI();
     });
 
     player.addEventListener("sleep", function (event) {
