@@ -137,9 +137,9 @@ transport.
   available.
 - **Persistent live player** sits above the bottom switcher on every view while
   radio is active. It has previous/next through the current queue, play/pause,
-  stop, retry, buffering and a sleep timer (15–90 minutes). Starting a radio
-  station pauses local music; opening the web player pauses the radio, so the two
-  outputs never layer.
+  stop, retry, buffering, a volume slider with mute, and a sleep timer
+  (15–90 minutes). Starting a radio station pauses local music; opening the web
+  player pauses the radio, so the two outputs never layer.
 - **Media Session** publishes the station name, place and favicon, so lock-screen
   and keyboard media keys work.
 - **Deep links** look like `#/radio?station=<stationuuid>` and open the station

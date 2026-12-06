@@ -61,6 +61,8 @@
   <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="11" height="12" rx="1.6"/><path d="M16 8V5.6A1.6 1.6 0 0 0 14.4 4H5.6A1.6 1.6 0 0 0 4 5.6v9.8A1.6 1.6 0 0 0 5.6 17H8"/></symbol>
   <symbol id="i-previous" viewBox="0 0 24 24"><path d="M6.5 5v14"/><path d="m18 6.5-9 5.5 9 5.5Z"/></symbol>
   <symbol id="i-next" viewBox="0 0 24 24"><path d="M17.5 5v14"/><path d="m6 6.5 9 5.5-9 5.5Z"/></symbol>
+  <symbol id="i-volume" viewBox="0 0 24 24"><path d="M11 5 6.8 8.6H3.5v6.8h3.3L11 19Z"/><path d="M15 8.6a4.8 4.8 0 0 1 0 6.8M17.8 5.8a8.8 8.8 0 0 1 0 12.4"/></symbol>
+  <symbol id="i-volume-muted" viewBox="0 0 24 24"><path d="M11 5 6.8 8.6H3.5v6.8h3.3L11 19Z"/><path d="m15.5 9.5 5 5M20.5 9.5l-5 5"/></symbol>
 </svg>
 
 <a class="skip" href="#main">Skip to content</a>
@@ -253,9 +255,9 @@
           <article class="cell" data-reveal data-delay="1">
             <span class="num">06</span>
             <h3>Optional, honestly</h3>
-            <p>Radio, charts and artist images switch on only when you ask. Turn them off and your
-               library stays on the phone — only a small HTTPS time check with Google remains, to keep
-               the trial clock accurate.</p>
+            <p>Radio starts only when you choose a station. Charts and artist images load on Home
+               when you are online. Your audio files stay on the phone — only a small HTTPS time check
+               with Google remains, to keep the trial clock accurate.</p>
           </article>
         </div>
 
@@ -268,8 +270,10 @@
       <div class="wrap">
         <div class="band-copy">
           <h2>no MUZIC account.<br>no ads.<br>no tracking SDKs.</h2>
-          <p>Your library never leaves your phone. Purchases are handled by Google Play and tied to
-             your Play account, not a MUZIC account.</p>
+          <p>Your audio files and library database stay on your phone. Optional lyrics, charts,
+             artwork and radio lookups send a song title or search term to the providers listed in the
+             privacy policy. Purchases are handled by Google Play and tied to your Play account, not a
+             MUZIC account.</p>
         </div>
         <a class="band-link" href="#/privacy">Read the privacy policy <span aria-hidden="true">→</span></a>
       </div>
@@ -586,6 +590,11 @@
           on this website (“MUZIC”, “the app”, “we”). It explains what the app reads, what it sends over
           the internet, and the choices you have. By installing and using MUZIC you agree to the
           practices described here.</p>
+          <p>The data controller is MUZIC. Contact:
+          <a href="mailto:themuzicapp@gmail.com">themuzicapp@gmail.com</a>. Our business address and
+          phone number are shown on our Google Play listing. We process the limited data described here
+          to provide the app, with your consent for optional online features, and for our legitimate
+          interest in keeping the service secure.</p>
         </section>
 
         <section id="on-device">
@@ -656,6 +665,14 @@
                 <td>To keep audio playing with the screen off, and to run the equalizer and audio effects.</td>
               </tr>
               <tr>
+                <td>Receive boot completed</td>
+                <td>Reschedules background work after the device restarts. No personal data is read.</td>
+              </tr>
+              <tr>
+                <td>Wi-Fi / network state</td>
+                <td>Checks connectivity for radio, maps and online metadata. No browsing history is collected.</td>
+              </tr>
+              <tr>
                 <td>Set wallpaper</td>
                 <td>Only if you choose to set album artwork as your wallpaper.</td>
               </tr>
@@ -724,7 +741,9 @@
             <li>We do not require or offer user accounts.</li>
             <li>We do not transmit your name, email address or phone number, and we do not ask for them.
               Any profile details you enter are stored locally (see section 02).</li>
-            <li>We do not upload your music library, playlists or listening history.</li>
+            <li>We do not upload your audio files, library database, playlists or listening history.
+              Optional online lookups send a song title, artist, album or search term as described in
+              section 04.</li>
             <li>We do not show ads or use advertising identifiers.</li>
             <li>We do not use analytics or crash-reporting SDKs.</li>
             <li>We do not sell or rent personal data.</li>
@@ -753,6 +772,10 @@
           you believe we hold information about you, email
           <strong>themuzicapp@gmail.com</strong> and we will respond within 30 days.</p>
           <p>Purchase records are held by Google Play, not by us; manage them through your Google account.</p>
+          <p>Depending on where you live, you may have rights to access, correct, delete or restrict the
+          processing of your personal data, to object to it or request portability, and to complain to
+          your local data protection authority. MUZIC holds no server-side personal data; most requests
+          are satisfied by clearing the app's data. Email us to exercise a right.</p>
         </section>
 
         <section id="children">
@@ -857,6 +880,9 @@
           devices you own or control, for personal use. You may not sell, redistribute, sublicense or
           modify the app, or reverse-engineer it, except where the law expressly allows it. The app,
           name, logo, design and code remain our property or our licensors' property.</p>
+          <p>The one-time unlock is described in the app as “forever” or “lifetime”. That means for as
+          long as MUZIC remains available and subject to these terms; it does not create an irrevocable
+          licence.</p>
         </section>
 
         <section id="terms-files">
@@ -876,8 +902,10 @@
           All payments are processed by Google Play; prices, taxes and currency are shown at checkout.
           We never receive your card details.</p>
           <p>Restoring a purchase uses the Google account signed in to the Play Store. Refunds are
-          handled by Google Play under its refund policy. A trial may be limited to one per Google
-          account. The features included without a purchase are described in the app.</p>
+          handled by Google Play under its refund policy. The trial is stored on your device; clearing
+          the app's data or reinstalling may start a new trial. After the trial, playback of your own
+          local files remains available without a purchase, while Pro features stay locked. The
+          features included without a purchase are described in the app.</p>
         </section>
 
         <section id="terms-third-parties">
@@ -930,8 +958,14 @@
           <h2><span class="n">12</span>Governing law and consumer rights</h2>
           <p>These terms are governed by the laws of Sri Lanka, without regard to conflict-of-law rules.
           If you are a consumer, you also keep the mandatory protections of the country where you live,
-          including any rights against the trader under EU or UK consumer law. Our trader contact details
-          are shown on our Google Play listing.</p>
+          including any rights against the trader under EU or UK consumer law. You must be at least 13
+          to use MUZIC.</p>
+          <p>If you are a consumer in the EU or UK, you may have a statutory right to withdraw from a
+          digital purchase. Because the unlock is supplied immediately, you may be asked to acknowledge
+          that you lose that right once the unlock starts. Refunds are otherwise handled by Google Play
+          under its policy.</p>
+          <p>The trader is MUZIC. Our legal name, business address and phone number are shown on our
+          Google Play listing; you can also email <a href="mailto:themuzicapp@gmail.com">themuzicapp@gmail.com</a>.</p>
         </section>
 
         <section id="terms-contact">
@@ -1013,10 +1047,25 @@
     <button class="radio-icon-btn" type="button" data-radio-action="next" aria-label="Next station" title="Next station">
       <svg class="icon" aria-hidden="true"><use href="#i-next"/></svg>
     </button>
+    <button class="radio-icon-btn" type="button" data-radio-action="volume" id="radio-volume-toggle"
+            aria-label="Volume, 85 percent" title="Volume" aria-haspopup="dialog"
+            aria-expanded="false" aria-controls="radio-volume-popover">
+      <svg class="icon" aria-hidden="true"><use href="#i-volume"/></svg>
+    </button>
     <button class="radio-icon-btn" type="button" data-radio-action="timer" aria-label="Sleep timer off" title="Sleep timer">
       <svg class="icon" aria-hidden="true"><use href="#i-timer"/></svg>
     </button>
   </span>
+  <div class="radio-volume-popover" id="radio-volume-popover" role="dialog"
+       aria-label="Radio volume" hidden>
+    <button class="radio-icon-btn radio-volume-mute" id="radio-volume-mute" type="button"
+            aria-label="Mute radio" aria-pressed="false">
+      <svg class="icon" aria-hidden="true"><use href="#i-volume"/></svg>
+    </button>
+    <input class="radio-volume-range" id="radio-volume-range" type="range"
+           min="0" max="100" step="1" value="85" aria-label="Radio volume">
+    <output class="radio-volume-value" id="radio-volume-value" for="radio-volume-range">85%</output>
+  </div>
 </div>
 
 <dialog class="radio-modal" id="radio-modal" aria-label="Station details">
