@@ -148,17 +148,17 @@ or All-files access, so those older checklist items are done.
    span in `index.html` with an anchor to
    `https://play.google.com/store/apps/details?id=com.muzic.player`.
 2. **Privacy URL.** After publishing, use
-   `https://Lusan-senu.github.io/muzic-site/privacy.html` in Play Console and in the app's
+   `https://Lusan-senu.github.io/Muzic-Site/privacy.html` in Play Console and in the app's
    About screen.
 
 ## Publish free on GitHub Pages
 
-1. On GitHub, create a **new public repository** named `muzic-site` (no README or
+1. On GitHub, create a **new public repository** named `Muzic-Site` (no README or
    license; this repository already has them).
 2. Push this repository:
 
    ```bash
-   git remote add origin https://github.com/Lusan-senu/muzic-site.git
+   git remote add origin https://github.com/Lusan-senu/Muzic-Site.git
    git branch -M main
    git push -u origin main
    ```
@@ -167,8 +167,8 @@ or All-files access, so those older checklist items are done.
    `.nojekyll` and `assets/` are required for the PWA and the offline shell.
 3. **Settings → Pages** → Source: *Deploy from a branch* → `main`, folder `/ (root)` → Save.
 4. Wait 1–2 minutes, then open:
-   - `https://Lusan-senu.github.io/muzic-site/`
-   - `https://Lusan-senu.github.io/muzic-site/privacy.html` ← paste this in Play Console
+   - `https://Lusan-senu.github.io/Muzic-Site/`
+   - `https://Lusan-senu.github.io/Muzic-Site/privacy.html` ← paste this in Play Console
 
 Verify in a private window — it must load without logging in.
 
