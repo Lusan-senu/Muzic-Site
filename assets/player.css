@@ -43,9 +43,14 @@
   --player-ink: hsl(var(--album-h,160) calc(var(--album-s,55%) * .2) 96%);
   --player-dim: hsl(var(--album-h,160) calc(var(--album-s,55%) * .3) 72%);
   --player-line: hsl(var(--album-h,160) calc(var(--album-s,55%) * .55) 70% / .22);
-  height:100svh;
-  overflow:hidden;
-  background:var(--bg);
+  --page-bg-1: hsl(var(--album-h,160) calc(var(--album-s,55%) * .34) 13%);
+  --page-bg-2: hsl(calc(var(--album-h,160) + 18) calc(var(--album-s,55%) * .24) 7%);
+  --page-bg-image:
+    radial-gradient(72% 54% at 84% 2%, var(--album-glow), transparent 72%),
+    radial-gradient(60% 50% at 0% 100%, var(--album-tint), transparent 74%),
+    linear-gradient(165deg, var(--page-bg-1), var(--page-bg-2));
+  min-height:100svh;
+  background:var(--page-bg-2);
 }
 :root[data-theme="light"] .player-page{
   --album-accent: hsl(var(--album-h,160) calc(var(--album-s,55%) * .9) 36%);
@@ -56,13 +61,13 @@
   --album-border: hsl(var(--album-h,160) calc(var(--album-s,55%) * .7) 38% / .22);
   --album-glow: hsl(var(--album-h,160) var(--album-s,55%) 48% / .18);
   --album-tint: hsl(var(--album-h,160) var(--album-s,55%) 45% / .1);
+  --page-bg-1: hsl(var(--album-h,160) calc(var(--album-s,55%) * .4) 95%);
+  --page-bg-2: hsl(calc(var(--album-h,160) + 18) calc(var(--album-s,55%) * .32) 89%);
 }
 .player-page::before{
   content:"";
   position:fixed;inset:0;z-index:-1;pointer-events:none;
-  background:
-    radial-gradient(48% 40% at 82% 8%, var(--album-glow), transparent 72%),
-    radial-gradient(42% 38% at 6% 94%, var(--album-tint), transparent 76%);
+  background:var(--page-bg-image);
   transition:background .6s var(--m3-emphasized);
 }
 
@@ -92,19 +97,31 @@
 }
 
 .player-main{
+  /* --flow-strip-h is read by player-app.js when measuring the morph. */
+  --flow-strip-h: 150px;
   position:relative;z-index:1;
+  min-height:100svh;
+}
+
+/* Reserves the first viewport. The pinned stage morphs inside it while the
+   artist chapter slides up from below. */
+.player-hero{
   height:100svh;
+  pointer-events:none;
 }
 
 .player-stage{
   --stage-pad-inline:var(--pad);
-  width:100%;
-  height:100svh;
-  margin-inline:auto;
-  box-sizing:border-box;
-  padding:0 var(--stage-pad-inline) calc(
+  --stage-pad-bottom:calc(
     var(--nav-bottom) + var(--nav-h) + var(--nav-gap) + 10px
   );
+  position:fixed;
+  top:0;left:0;right:0;
+  z-index:70;
+  width:100%;
+  height:100svh;
+  box-sizing:border-box;
+  padding:0 var(--stage-pad-inline) var(--stage-pad-bottom);
   display:flex;flex-direction:column;
 }
 
@@ -112,14 +129,15 @@
 
 .player-fab-rail{
   position:fixed;
-  right:max(18px,env(safe-area-inset-right));
+  left:max(18px,env(safe-area-inset-left));
   bottom:calc(
     max(var(--nav-bottom),env(safe-area-inset-bottom)) + var(--nav-h) + var(--nav-gap) + 4px
   );
   z-index:150;
-  display:flex;flex-direction:column;align-items:flex-end;
+  display:flex;flex-direction:column;align-items:flex-start;
   gap:var(--fab-gap);
 }
+.player-main.is-flow-faded .player-fab-rail{visibility:hidden}
 
 .player-fab{
   position:relative;
@@ -134,8 +152,6 @@
     0 0 0 1px var(--album-tint),
     inset 0 1px 0 rgba(255,255,255,.1);
   cursor:pointer;
-  -webkit-backdrop-filter:blur(16px) saturate(150%);
-  backdrop-filter:blur(16px) saturate(150%);
   transition:transform .3s var(--m3-spring),color .2s var(--ease),
              background-color .5s var(--m3-emphasized),border-color .5s var(--m3-emphasized),
              box-shadow .3s var(--ease);
@@ -150,17 +166,17 @@
   color:var(--fg);
   background-color:var(--album-tint);
   border-color:var(--album-accent);
-  transform:translateX(-3px);
+  transform:translateX(3px);
   box-shadow:0 20px 42px -18px rgba(0,0,0,.95),0 0 0 1px var(--album-accent);
 }
-.player-fab:active{transform:translateX(-2px) scale(.95)}
+.player-fab:active{transform:translateX(2px) scale(.95)}
 .player-fab-danger{color:#ff9b9b}
 .player-fab-danger:hover,
 .player-fab-danger:focus-visible{color:#fff;border-color:#ff7d7d;background-color:#ff7d7d22}
 
 .fab-label{
   position:absolute;
-  right:calc(100% + 12px);top:50%;
+  left:calc(100% + 12px);top:50%;
   padding:6px 11px;
   border:1px solid var(--album-border);border-radius:10px;
   background-color:var(--album-surface);
@@ -169,7 +185,7 @@
   white-space:nowrap;
   box-shadow:0 10px 26px -14px rgba(0,0,0,.9);
   opacity:0;pointer-events:none;
-  transform:translate(6px,-50%);
+  transform:translate(-6px,-50%);
   transition:opacity .16s var(--ease),transform .24s var(--m3-spring);
 }
 .player-fab:hover .fab-label,
@@ -192,8 +208,6 @@
   color:var(--dim-2);
   overflow:hidden;opacity:0;pointer-events:none;
   box-shadow:0 16px 36px -18px rgba(0,0,0,.9),inset 0 1px 0 rgba(255,255,255,.08);
-  -webkit-backdrop-filter:blur(16px) saturate(150%);
-  backdrop-filter:blur(16px) saturate(150%);
   transition:width .4s var(--m3-emphasized),padding .4s var(--m3-emphasized),
              opacity .2s var(--ease),border-color .35s var(--m3-emphasized),
              background-color .5s var(--m3-emphasized);
@@ -239,7 +253,7 @@
 .import-status{
   margin:0 0 4px;
   flex:none;
-  padding-right:calc(var(--fab-size) + 28px);
+  padding-left:calc(var(--fab-size) + 28px);
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
   color:var(--accent);font-size:11px;font-weight:600;letter-spacing:.03em;
 }
@@ -267,6 +281,9 @@
   text-align:center;
   transition:background .5s var(--m3-emphasized),border-color .5s var(--m3-emphasized);
 }
+.player-main.is-flow-faded .empty-state,
+.player-main.is-flow-faded .import-status,
+.player-main.is-flow-faded .reconnect{visibility:hidden}
 .empty-glyph{
   display:grid;place-items:center;
   width:64px;height:64px;margin-bottom:10px;
@@ -297,6 +314,7 @@
   position:relative;
   flex:1;min-height:0;
   display:flex;flex-direction:column;
+  contain:layout paint;
 }
 
 .grid-wrap{
@@ -307,7 +325,9 @@
   overflow-x:auto;overflow-y:hidden;
   overscroll-behavior-x:contain;
   scrollbar-width:none;
-  touch-action:pan-x;
+  /* Wheel over the shelf is handled in coverflow.js; touch still lets the
+     page scroll vertically so phones are never trapped on the player. */
+  touch-action:pan-x pan-y;
   cursor:grab;
   outline:none;
   -webkit-user-select:none;user-select:none;
@@ -343,13 +363,11 @@
   transform-style:preserve-3d;
   cursor:pointer;
   -webkit-tap-highlight-color:transparent;
-  will-change:transform;
   outline:none;
 }
 .tile.is-off{display:none}
 
 .tile-front,
-.tile-back,
 .tile-spine,
 .tile-edge{
   position:absolute;
@@ -366,11 +384,6 @@
   content:"";position:absolute;inset:0;pointer-events:none;
   background:linear-gradient(105deg,rgba(255,255,255,.14),transparent 34%,transparent 70%,rgba(0,0,0,.18));
 }
-.tile-back{
-  inset:0;
-  background:var(--spine-bg);
-  transform:rotateY(180deg) translateZ(calc(var(--thick) / 2));
-}
 .tile-edge,
 .tile-spine{
   top:0;bottom:0;
@@ -380,6 +393,10 @@
   background:var(--spine-bg);
   color:var(--spine-fg);
 }
+/* Only the side face turned towards the camera is painted. The other one is
+   always facing away, and skipping it keeps a dense strip cheap. */
+.tile.is-face-left .tile-edge,
+.tile.is-face-right .tile-spine{visibility:hidden}
 .tile-spine{left:calc(var(--thick) / -2);transform:rotateY(-90deg)}
 .tile-edge{right:calc(var(--thick) / -2);transform:rotateY(90deg)}
 .tile-spine span,
@@ -404,8 +421,12 @@
   object-fit:cover;
 }
 .tile.is-focus .tile-front{
-  box-shadow:0 0 0 1px rgba(255,255,255,.1),0 30px 60px -28px var(--album-glow);
+  box-shadow:0 0 0 1px rgba(255,255,255,.14);
 }
+/* The strip view is dense and the labels are only a few pixels high; hiding
+   them there keeps scrolling smooth without changing the full-size shelf. */
+.album-grid.is-flow-tiny .tile-spine span,
+.album-grid.is-flow-tiny .tile-edge span{display:none}
 .tile.is-active .tile-front::before{ /* the album that is playing */
   content:"";position:absolute;inset:0;z-index:3;pointer-events:none;
   box-shadow:inset 0 0 0 3px var(--album-accent);
@@ -423,6 +444,12 @@
   -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
   pointer-events:none;
 }
+/* Blurring a backdrop inside a transformed 3D face forces a readback every
+   frame; the badge is only decorative, so drop the blur during the morph. */
+.player-main.is-flow-morphing .tile-badge{
+  -webkit-backdrop-filter:none;backdrop-filter:none;
+  background:rgba(0,0,0,.78);
+}
 
 /* ---------- centred album info + track container under the flow ------------ */
 
@@ -433,6 +460,8 @@
   padding:8px 4px 0;
   min-width:0;
 }
+.player-main.is-flow-morphing .flow-caption{overflow:hidden}
+.player-main.is-flow-faded .flow-caption{visibility:hidden}
 .flow-text{min-width:0;max-width:100%;text-align:center}
 .flow-text h3{
   margin:0;
@@ -445,6 +474,15 @@
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
   color:var(--dim);font-size:12.5px;
 }
+.flow-artist-link{
+  margin:0;padding:0;border:0;border-radius:4px;
+  background:none;color:inherit;font:inherit;cursor:pointer;
+  text-decoration:underline;
+  text-decoration-color:color-mix(in srgb, currentColor 42%, transparent);
+  text-underline-offset:.18em;
+}
+.flow-artist-link:hover{color:var(--fg)}
+.flow-artist-link:focus-visible{outline:2px solid var(--album-accent);outline-offset:2px}
 .flow-storage{margin:0;color:var(--dim-2);font-size:11.5px;text-align:right}
 
 .track-list{
@@ -462,7 +500,6 @@
     0 24px 56px -30px rgba(0,0,0,.9),
     0 0 0 1px var(--album-tint),
     inset 0 1px 0 rgba(255,255,255,.07);
-  -webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);
   transition:background-color .5s var(--m3-emphasized),border-color .5s var(--m3-emphasized);
 }
 .track-list:empty{display:none}
@@ -549,11 +586,429 @@
 .grid-empty strong{color:var(--fg);font-size:16px;font-weight:500}
 .grid-empty span{font-size:13px}
 
-/* ---------- album-toned now-playing panel (bottom left) ------------------ */
+/* ---------- artist chapter: the book-spine shelf ------------------------- */
+
+:root[data-theme="light"] .artist-section{
+  --artist-paper:#f0e7d4;
+  --artist-ink:#171310;
+}
+:root[data-theme="dark"] .artist-section{
+  --artist-paper:#1b1713;
+  --artist-ink:#f2e9d8;
+}
+
+.artist-section{
+  --artist-paper:#f0e7d4;
+  --artist-ink:#171310;
+  --artist-dock-reserve:clamp(78px,14vh,112px);
+  --artist-folder-overlap:0px;
+  --artist-folder-tab-h:clamp(46px,5.6vh,62px);
+  --artist-folder-tab-w:clamp(180px,24vw,340px);
+  --artist-folder-radius:clamp(18px,2.2vw,34px);
+  --artist-folder-top:calc(
+    var(--artist-folder-overlap) + clamp(6px,1vh,12px)
+  );
+  position:relative;
+  /* Above the pinned coverflow, so the folder tab can stack over it while
+     scrolling into the artist chapter. */
+  z-index:80;
+  /* One viewport below the collapsed coverflow strip, plus a folder header
+     that overlaps the strip as the section rises. */
+  height:calc(
+    100svh - var(--flow-strip-h) + var(--artist-folder-overlap)
+  );
+  padding:
+    var(--artist-folder-top)
+    var(--pad)
+    calc(
+      var(--nav-bottom) + var(--nav-h) + var(--nav-gap) +
+      max(0px, var(--artist-dock-reserve) - 52px) + 4px
+    );
+  display:flex;
+  flex-direction:column;
+  background:transparent;
+  color:var(--artist-ink);
+  overflow:visible;
+  isolation:isolate;
+}
+
+/* The folder body behind the cards. */
+.artist-section::before{
+  content:"";
+  position:absolute;inset:0;z-index:0;
+  pointer-events:none;
+  background:var(--artist-folder-bg, var(--artist-paper));
+  background:color-mix(
+    in srgb,
+    var(--artist-folder-bg, var(--artist-paper)) 88%,
+    var(--bg) 12%
+  );
+  border-radius:0 var(--artist-folder-radius) 0 0;
+  color:var(--artist-folder-ink, var(--artist-ink));
+  box-shadow:inset 0 1px 0 color-mix(in srgb, currentColor 16%, transparent);
+}
+
+/* The permanent folder tab names the shelf and takes the colour of the open
+   artist card. */
+.artist-section::after{
+  content:attr(data-folder-title);
+  position:absolute;z-index:0;
+  left:0;top:calc(-1 * var(--artist-folder-tab-h));
+  width:var(--artist-folder-tab-w);
+  height:var(--artist-folder-tab-h);
+  box-sizing:border-box;
+  padding:0 clamp(16px,2vw,30px);
+  display:block;
+  overflow:hidden;
+  background:var(--artist-folder-bg, var(--artist-paper));
+  background:color-mix(
+    in srgb,
+    var(--artist-folder-bg, var(--artist-paper)) 88%,
+    var(--bg) 12%
+  );
+  border-radius:var(--artist-folder-radius) clamp(30px,4.4vw,80px) 0 0;
+  box-shadow:inset 0 1px 0 color-mix(in srgb, currentColor 16%, transparent);
+  color:var(--artist-folder-ink, var(--artist-ink));
+  font-size:clamp(20px,2.1vw,36px);
+  font-weight:900;
+  line-height:var(--artist-folder-tab-h);
+  letter-spacing:-.06em;
+  white-space:nowrap;
+  text-overflow:ellipsis;
+  pointer-events:none;
+}
+.artist-list{
+  --artist-spine-w:72px;
+  --artist-open-w:720px;
+  --artist-closed-w:64px;
+  --artist-content-w:648px;
+  --artist-gap:2px;
+  --artist-album-gap:clamp(4px,.35vw,7px);
+  position:relative;
+  z-index:1;
+  flex:1;min-height:0;
+  width:100%;
+  display:flex;align-items:stretch;
+  gap:var(--artist-gap);
+  overflow-x:auto;overflow-y:hidden;
+  overscroll-behavior-x:contain;
+  scrollbar-width:none;
+  outline:none;
+}
+.artist-list::-webkit-scrollbar{display:none}
+.artist-list.is-empty{
+  align-items:center;justify-content:center;
+  cursor:default;
+}
+.artist-empty{
+  margin:0;padding:24px;
+  max-width:34ch;
+  font-size:13px;line-height:1.5;font-weight:500;
+  text-align:center;color:var(--artist-ink);opacity:.62;
+}
+
+/* ---------- the spines --------------------------------------------------- */
+
+.artist-panel{
+  position:relative;
+  flex:0 0 auto;
+  width:var(--artist-closed-w);
+  height:100%;
+  min-width:0;
+  background:var(--artist-bg,#dc3c84);
+  color:var(--artist-ink);
+  overflow:hidden;
+  border-radius:0;
+  contain:layout paint;
+  transition:width .56s cubic-bezier(.16,1,.3,1);
+}
+.artist-panel.is-open{width:var(--artist-open-w)}
+.artist-list.is-single .artist-panel{width:100% !important}
+.artist-list.is-measuring .artist-panel{transition:none !important}
+
+.artist-spine{
+  position:absolute;inset:0 auto 0 0;z-index:3;
+  width:var(--artist-spine-w);
+  display:flex;flex-direction:column;align-items:flex-start;
+  padding:clamp(10px,1.8vh,20px) 0 78px clamp(8px,.85vw,18px);
+  border:0;border-radius:0;
+  background:transparent;
+  box-shadow:inset -1px 0 rgba(23,19,16,.14);
+  color:inherit;
+  text-align:left;cursor:pointer;
+  transition:background .22s var(--ease);
+}
+.artist-spine:hover{background:rgba(255,255,255,.16)}
+.artist-spine:focus-visible{outline:2px solid var(--artist-ink);outline-offset:-4px}
+.artist-spine-name{
+  writing-mode:vertical-rl;
+  transform:rotate(180deg);
+  transform-origin:center;
+  align-self:flex-start;
+  max-height:calc(100% - 12px);
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  font-size:clamp(15px,1.55vw,27px);
+  font-weight:var(--artist-weight,650);line-height:1;
+  letter-spacing:-.025em;
+}
+.artist-spine-number{
+  position:absolute;left:clamp(8px,.85vw,18px);bottom:clamp(2px,.6vh,8px);
+  pointer-events:none;
+  font-size:clamp(30px,4.2vw,64px);
+  font-weight:900;line-height:.72;
+  letter-spacing:-.075em;
+}
+/* Two-digit numbers get a touch less width so 10, 11, 12… stay inside the
+   narrow spine. */
+.artist-panel:nth-child(n+10) .artist-spine-number{
+  font-size:clamp(26px,3.5vw,56px);
+  letter-spacing:-.09em;
+}
+
+/* ---------- the open sheet ---------------------------------------------- */
+
+.artist-panel-content{
+  position:absolute;top:0;bottom:0;
+  left:var(--artist-spine-w);
+  width:var(--artist-content-w);
+  z-index:2;
+  display:flex;flex-direction:column;
+  gap:clamp(9px,1.4vh,16px);
+  padding:
+    clamp(14px,2.2vh,28px)
+    clamp(12px,1.3vw,22px)
+    clamp(12px,1.8vh,22px)
+    clamp(12px,1.1vw,18px);
+  background:rgba(255,255,255,.065);
+  border-left:1px solid rgba(23,19,16,.1);
+  color:var(--artist-ink);
+  visibility:hidden;pointer-events:none;
+}
+.artist-panel.is-open .artist-panel-content,
+.artist-panel.is-closing .artist-panel-content{
+  visibility:visible;
+}
+.artist-panel.is-open .artist-panel-content{pointer-events:auto}
+
+.artist-panel-head{flex:none;min-width:0;padding-right:8px}
+.artist-panel-name{
+  margin:0;
+  font-size:clamp(21px,2.3vw,40px);
+  font-weight:var(--artist-weight,500);line-height:.94;
+  letter-spacing:-.045em;
+  overflow-wrap:anywhere;
+}
+.artist-panel-meta{
+  margin:clamp(5px,.8vh,9px) 0 0;
+  font-size:clamp(8.5px,.68vw,10.5px);
+  font-weight:750;letter-spacing:.16em;
+  text-transform:uppercase;opacity:.58;
+}
+
+.artist-panel-main{
+  flex:1;min-height:0;
+  display:grid;
+  grid-template-columns:minmax(0,.86fr) minmax(0,1.14fr);
+  gap:clamp(10px,1.4vw,24px);
+}
+.artist-panel-col{
+  display:flex;flex-direction:column;
+  min-width:0;min-height:0;
+}
+.artist-block-head{
+  flex:none;
+  display:flex;align-items:baseline;justify-content:space-between;gap:10px;
+  margin:0 0 6px;
+}
+.artist-block-head h4{
+  margin:0;
+  font-size:clamp(8px,.62vw,9.5px);
+  font-weight:800;letter-spacing:.2em;text-transform:uppercase;
+  opacity:.52;
+}
+.artist-block-head span{
+  font-size:clamp(8px,.62vw,9.5px);
+  font-weight:700;letter-spacing:.1em;opacity:.42;
+}
+
+/* Tracks stay compact; the list is the only part of the sheet that scrolls. */
+.artist-tracks{
+  flex:1;min-height:0;
+  display:flex;flex-direction:column;
+  overflow-y:auto;overflow-x:hidden;
+  overscroll-behavior:contain;
+  border-top:1px solid rgba(23,19,16,.16);
+  scrollbar-width:none;
+}
+.artist-tracks::-webkit-scrollbar{display:none}
+.artist-track{
+  flex:none;
+  display:flex;align-items:center;gap:8px;
+  width:100%;min-height:clamp(27px,3.6vh,38px);
+  padding:4px 3px;
+  border:0;border-bottom:1px solid rgba(23,19,16,.11);
+  border-radius:0;background:transparent;color:inherit;font:inherit;
+  text-align:left;cursor:pointer;
+  transition:background .16s var(--ease);
+}
+.artist-track:hover{background:rgba(255,255,255,.24)}
+.artist-track:focus-visible{outline:2px solid var(--artist-ink);outline-offset:-2px}
+.artist-track-no{
+  flex:none;min-width:1.5em;
+  opacity:.48;font-size:9.5px;font-variant-numeric:tabular-nums;
+}
+.artist-track-title{
+  flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  font-size:clamp(10.5px,.8vw,12.5px);font-weight:650;letter-spacing:-.01em;
+}
+.artist-track-badge{
+  flex:none;
+  display:inline-flex;align-items:center;
+  padding:2px 5px 1px;
+  border:1px solid currentColor;border-radius:999px;
+  font-size:clamp(6.5px,.48vw,8px);
+  font-weight:800;line-height:1;letter-spacing:.1em;
+  text-transform:uppercase;opacity:.58;
+}
+.artist-track-time{
+  flex:none;min-width:2.2em;text-align:right;
+  opacity:.48;font-size:clamp(8px,.6vw,9.5px);font-variant-numeric:tabular-nums;
+}
+
+/* A justified paragraph sits at the foot of the sheet, like the specimen. */
+.artist-bio{
+  flex:none;
+  margin-top:clamp(8px,1.2vh,14px);
+  max-width:44ch;
+  font-size:clamp(9.5px,.74vw,12px);
+  line-height:1.42;
+  text-align:justify;
+  hyphens:auto;
+  -webkit-hyphens:auto;
+  color:var(--artist-ink);opacity:.82;
+}
+.artist-bio-text{
+  margin:0;
+  display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;
+  overflow:hidden;
+}
+.artist-bio-loading,.artist-bio-empty{
+  margin:0;opacity:.55;font-size:.95em;
+}
+.artist-bio-link{
+  display:inline-block;margin-top:5px;
+  color:inherit;font-size:8px;font-weight:800;
+  letter-spacing:.14em;text-transform:uppercase;
+  text-decoration:underline;text-underline-offset:3px;
+}
+.artist-bio-link:hover{opacity:.65}
+
+/* ---------- album mosaic: squares only ---------------------------------- */
+
+.artist-albums-empty{
+  margin:8px 0 0;
+  max-width:30ch;
+  font-size:clamp(9.5px,.74vw,12px);
+  line-height:1.45;
+  color:var(--artist-ink);opacity:.62;
+}
+.artist-albums-wrap{
+  flex:1;min-height:0;
+  display:flex;
+  container-type:size;
+  overflow:hidden;
+}
+.artist-albums{
+  --artist-album-cols:3;
+  --artist-album-max-rows:3;
+  --artist-album-cell-w:calc(
+    (100cqw - (var(--artist-album-cols) - 1) * var(--artist-album-gap)) /
+    var(--artist-album-cols)
+  );
+  --artist-album-cell-h:calc(
+    (100cqh - var(--artist-album-max-rows) * var(--artist-album-gap)) /
+    var(--artist-album-max-rows)
+  );
+  --artist-album-cell:min(var(--artist-album-cell-w), var(--artist-album-cell-h));
+  flex:1;min-height:0;
+  display:grid;
+  grid-template-columns:repeat(var(--artist-album-cols), var(--artist-album-cell));
+  grid-auto-rows:var(--artist-album-cell);
+  grid-auto-flow:dense;
+  align-content:start;
+  justify-content:start;
+  gap:var(--artist-album-gap);
+  overflow-y:auto;overflow-x:hidden;
+  overscroll-behavior:contain;
+  scrollbar-width:none;
+  padding-right:1px;
+}
+@container (min-width:280px){
+  .artist-albums{--artist-album-cols:4}
+}
+.artist-albums.is-sparse{--artist-album-cols:3;--artist-album-max-rows:2}
+.artist-albums.is-solo{
+  --artist-album-cols:2;
+  --artist-album-max-rows:2;
+  justify-content:center;
+}
+.artist-albums::-webkit-scrollbar{display:none}
+.artist-album{
+  position:relative;display:block;min-width:0;min-height:0;
+  padding:0;border:1px solid rgba(23,19,16,.2);border-radius:0;
+  overflow:hidden;
+  background:rgba(23,19,16,.13);
+  color:#fff;text-align:left;cursor:pointer;
+  transition:filter .2s var(--ease),transform .2s var(--ease);
+}
+.artist-album:hover{filter:brightness(1.06);transform:scale(.985)}
+.artist-album:active{transform:scale(.96)}
+.artist-album:focus-visible{outline:2px solid var(--artist-ink);outline-offset:2px}
+.artist-album.is-huge{grid-column:span 3;grid-row:span 3}
+.artist-album.is-large{grid-column:span 2;grid-row:span 2}
+.artist-album-art{position:absolute;inset:0;display:block;overflow:hidden}
+.artist-album-art .tile-art{
+  position:absolute;inset:0;width:100%;height:100%;object-fit:cover;
+}
+.artist-album-art .album-fallback{position:absolute;inset:0}
+.artist-album-art .album-fallback-initial{font-size:clamp(16px,2.6vw,34px)}
+.artist-album::after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(180deg,transparent 42%,rgba(8,6,4,.82));
+  opacity:0;transition:opacity .2s var(--ease);
+}
+.artist-album-copy{
+  position:absolute;left:5px;right:5px;bottom:4px;z-index:1;
+  display:flex;flex-direction:column;gap:0;min-width:0;
+  opacity:0;transform:translateY(3px);
+  transition:opacity .2s var(--ease),transform .2s var(--ease);
+}
+.artist-album-copy strong{
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  font-size:clamp(8px,.62vw,10.5px);font-weight:750;letter-spacing:-.01em;
+  text-shadow:0 1px 8px rgba(0,0,0,.5);
+}
+.artist-album-copy span{
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  color:rgba(255,255,255,.74);
+  font-size:clamp(6.5px,.5vw,8px);font-weight:700;
+  letter-spacing:.08em;text-transform:uppercase;
+}
+.artist-album:hover::after,
+.artist-album:focus-visible::after,
+.artist-album:hover .artist-album-copy,
+.artist-album:focus-visible .artist-album-copy{
+  opacity:1;transform:none;
+}
+
+.artist-list.is-dragging{cursor:grabbing;user-select:none}
+.artist-list.is-dragging .artist-spine{cursor:grabbing}
+
+/* ---------- album-toned now-playing panel (bottom right) ----------------- */
 
 .player-dock{
   position:fixed;
-  left:max(18px,env(safe-area-inset-left));
+  right:max(18px,env(safe-area-inset-right));
   bottom:calc(
     max(var(--nav-bottom),env(safe-area-inset-bottom)) + var(--nav-h) + var(--nav-gap) + 4px
   );
@@ -564,7 +1019,7 @@
   border-radius:30px;
   background-color:var(--player-surface);
   background-image:
-    radial-gradient(120% 130% at 10% 0%,var(--album-glow),transparent 68%),
+    radial-gradient(120% 130% at 90% 0%,var(--album-glow),transparent 68%),
     linear-gradient(180deg,rgba(255,255,255,.07),transparent 42%);
   color:var(--player-ink);
   box-shadow:
@@ -572,27 +1027,47 @@
     0 0 0 1px var(--player-line),
     0 0 54px -26px var(--album-glow),
     inset 0 1px 0 rgba(255,255,255,.12);
-  -webkit-backdrop-filter:blur(24px) saturate(150%);
-  backdrop-filter:blur(24px) saturate(150%);
   transition:background-color .55s var(--m3-emphasized),
              border-color .55s var(--m3-emphasized),
-             box-shadow .55s var(--m3-emphasized);
+             box-shadow .55s var(--m3-emphasized),
+             width .42s var(--m3-emphasized),
+             padding .42s var(--m3-emphasized),
+             border-radius .42s var(--m3-emphasized);
+  overflow:hidden;
 }
 
-.dock-handle{
-  display:block;
-  width:48px;height:4px;
-  margin:0 auto 7px;
-  border-radius:999px;
-  background:var(--player-line);
+/* Replaces the old drag handle: a real button that collapses the panel even
+   when the page has not scrolled yet. The chevron flips when collapsed. */
+.dock-toggle{
+  display:grid;place-items:center;
+  width:56px;height:30px;
+  margin:0 auto 3px;padding:0;
+  border:0;border-radius:999px;
+  background:transparent;color:var(--player-dim);
+  cursor:pointer;
+  -webkit-tap-highlight-color:transparent;
+  transition:color .18s var(--ease),background .18s var(--ease);
 }
+.dock-toggle:hover{color:var(--player-ink);background:var(--player-line)}
+.dock-toggle:focus-visible{outline:2px solid var(--player-key);outline-offset:2px}
+.dock-toggle svg{
+  width:19px;height:19px;
+  fill:none;stroke:currentColor;stroke-width:2;
+  stroke-linecap:round;stroke-linejoin:round;
+  transition:transform .38s var(--m3-spring);
+}
+.player-dock.is-collapsed .dock-toggle svg{transform:rotate(180deg)}
 
 .dock-head{
   display:flex;flex-direction:column;align-items:center;
   gap:0;
   min-width:0;
+  max-height:88px;
   margin-bottom:11px;
+  overflow:hidden;
   text-align:center;
+  transition:max-height .4s var(--m3-emphasized),opacity .26s var(--ease),
+             margin .4s var(--m3-emphasized),transform .4s var(--m3-emphasized);
 }
 .dock-title{
   margin:0;max-width:100%;
@@ -602,16 +1077,26 @@
   color:var(--player-ink);
 }
 .dock-artist{
-  margin:1px 0 0;max-width:100%;
+  display:block;width:100%;
+  margin:1px 0 0;padding:0;border:0;border-radius:5px;
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
-  font-size:10px;font-weight:600;letter-spacing:.11em;text-transform:uppercase;
-  color:var(--player-dim);
+  background:transparent;color:var(--player-dim);
+  font-family:inherit;font-size:10px;font-weight:600;
+  letter-spacing:.11em;text-transform:uppercase;
+  text-align:center;cursor:pointer;
+  text-decoration:underline;
+  text-decoration-color:color-mix(in srgb, currentColor 38%, transparent);
+  text-underline-offset:.16em;
 }
+.dock-artist:hover:not(:disabled){color:var(--player-ink)}
+.dock-artist:focus-visible{outline:2px solid var(--album-accent);outline-offset:2px}
+.dock-artist:disabled{cursor:default;text-decoration:none}
 
 .dock-transport{
   display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
   gap:9px;
   margin-bottom:11px;
+  transition:gap .4s var(--m3-emphasized),margin .4s var(--m3-emphasized);
 }
 .player-key{
   display:grid;place-items:center;
@@ -624,7 +1109,8 @@
     0 10px 22px -12px rgba(0,0,0,.65),
     inset 0 1px 0 rgba(255,255,255,.35);
   transition:transform .3s var(--m3-spring),filter .2s var(--ease),
-             background-color .5s var(--m3-emphasized),color .5s var(--m3-emphasized);
+             background-color .5s var(--m3-emphasized),color .5s var(--m3-emphasized),
+             height .42s var(--m3-emphasized),border-radius .42s var(--m3-emphasized);
 }
 .player-key:hover{filter:brightness(1.08);transform:translateY(-2px)}
 .player-key:active{transform:translateY(0) scale(.97)}
@@ -640,7 +1126,14 @@ body.is-playing .player-key .icon-play{display:none}
 body.is-playing .player-key .icon-pause{display:block}
 .player-key-play svg{width:30px;height:30px}
 
-.dock-progress{pointer-events:auto;margin-bottom:9px}
+.dock-progress{
+  pointer-events:auto;
+  max-height:42px;
+  margin-bottom:9px;
+  overflow:hidden;
+  transition:max-height .4s var(--m3-emphasized),opacity .26s var(--ease),
+             margin .4s var(--m3-emphasized);
+}
 .player-dock .seek{
   display:block;width:100%;height:18px;margin:0;
   -webkit-appearance:none;appearance:none;
@@ -677,11 +1170,15 @@ body.is-playing .player-key .icon-pause{display:block}
   display:grid;
   grid-template-columns:repeat(4,minmax(0,1fr));
   gap:3px;
+  max-height:62px;
   padding:5px;
   border:1px solid var(--player-line);
   border-radius:22px;
   background:var(--player-surface-2);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.05);
+  overflow:hidden;
+  transition:max-height .4s var(--m3-emphasized),opacity .26s var(--ease),
+             padding .4s var(--m3-emphasized),border-color .4s var(--m3-emphasized);
 }
 .dock-btn{
   position:relative;
@@ -722,6 +1219,28 @@ body.is-playing .player-key .icon-pause{display:block}
   letter-spacing:0;
 }
 .dock-repeat.is-one .repeat-one{display:block}
+
+/* Collapsed dock: the album copy, seek and option row fold away, leaving the
+   three transport keys in the same floating container. */
+.player-dock.is-collapsed{
+  width:min(300px,calc(100vw - 104px));
+  padding:9px 12px 11px;
+  border-radius:24px;
+}
+.player-dock.is-collapsed .dock-head,
+.player-dock.is-collapsed .dock-progress,
+.player-dock.is-collapsed .dock-grid{
+  max-height:0;opacity:0;margin:0;padding:0;
+  border-width:0;transform:translateY(-4px);
+  pointer-events:none;
+}
+.player-dock.is-collapsed .dock-transport{gap:8px;margin-bottom:0}
+.player-dock.is-collapsed .player-key{
+  height:clamp(46px,7vh,58px);
+  border-radius:16px;
+}
+.player-dock.is-collapsed .player-key svg{width:23px;height:23px}
+.player-dock.is-collapsed .player-key-play svg{width:26px;height:26px}
 
 body.has-mini:not(.player-page) .site-foot{padding-bottom:216px}
 
@@ -768,7 +1287,9 @@ body.has-mini .toast-region,
   bottom:calc(var(--nav-bottom) + var(--nav-h) + var(--nav-gap) + 20px);
 }
 .player-page .toast-region{
-  right:calc(max(18px,env(safe-area-inset-right)) + var(--fab-size) + 16px);
+  left:calc(max(18px,env(safe-area-inset-left)) + var(--fab-size) + 16px);
+  right:auto;
+  align-items:flex-start;
   width:min(340px,calc(100vw - 120px));
 }
 .toast{
@@ -867,8 +1388,9 @@ body.has-mini .toast-region,
 /* ---------- responsive --------------------------------------------------- */
 
 @media (max-width:899px){
+  .player-main{--flow-strip-h:136px}
   .player-stage{
-    padding-bottom:calc(
+    --stage-pad-bottom:calc(
       var(--nav-bottom) + var(--nav-h) + var(--nav-gap) + var(--dock-h) + 14px
     );
   }
@@ -890,6 +1412,11 @@ body.has-mini .toast-region,
   .player-dock{
     bottom:max(var(--nav-bottom),env(safe-area-inset-bottom));
   }
+  /* The dock shares the page bar's bottom line here, so the shelf only needs
+     to clear the dock itself rather than the whole bar + dock stack. */
+  .artist-section{
+    --artist-dock-reserve:clamp(30px,5vh,48px);
+  }
   /* Coverflow hugs the top; the album info rides up over the empty lower
      band of the flow viewport instead of staying pinned to the page floor. */
   .flow-caption{
@@ -898,7 +1425,7 @@ body.has-mini .toast-region,
 }
 
 @media (max-width:899px){
-  .dock-handle{display:none}
+  .dock-toggle{margin-bottom:2px}
   .dock-head{margin-bottom:7px}
   .dock-title{font-size:17px}
   .dock-transport{gap:7px;margin-bottom:7px}
@@ -915,14 +1442,14 @@ body.has-mini .toast-region,
 
 @media (max-width:900px){
   :root{--dock-w:326px;--dock-inset:12px}
-  .player-dock{left:12px;width:min(326px,calc(100vw - 92px))}
-  .player-fab-rail{right:12px}
+  .player-dock{right:12px;width:min(326px,calc(100vw - 92px))}
+  .player-fab-rail{left:12px}
 }
 
 @media (max-width:799px){
   .player-stage{
     --stage-pad-inline:14px;
-    padding-bottom:calc(
+    --stage-pad-bottom:calc(
       var(--nav-bottom) + var(--nav-h) + var(--nav-gap) + var(--dock-h) + 10px
     );
   }
@@ -930,24 +1457,30 @@ body.has-mini .toast-region,
 
 @media (max-width:700px){
   :root{--nav-h:56px;--nav-gap:10px;--nav-bottom:10px;--fab-size:50px;--fab-gap:10px}
+  .player-main{--flow-strip-h:118px}
   .player-stage{
     --stage-pad-inline:10px;
-    padding:0 var(--stage-pad-inline) calc(
+    --stage-pad-bottom:calc(
       var(--nav-bottom) + var(--nav-h) + var(--nav-gap) + var(--dock-h) + 8px
     );
   }
-  .player-fab-rail{right:10px}
+  .player-fab-rail{left:10px}
   .player-fab{border-radius:16px}
   .player-fab svg{width:20px;height:20px}
   .fab-search.is-open .fab-search-field{width:min(280px,calc(100vw - 84px))}
 
   .player-dock{
-    left:10px;
+    right:10px;
     width:calc(100vw - 84px);
     padding:9px 11px 11px;
     border-radius:26px;
   }
-  .dock-handle{margin-bottom:5px}
+  .player-dock.is-collapsed{
+    width:min(280px,calc(100vw - 84px));
+    padding:9px 11px 11px;
+    border-radius:24px;
+  }
+  .dock-toggle{margin-bottom:2px}
   .dock-head{margin-bottom:9px}
   .dock-title{font-size:clamp(16px,4.2vw,20px)}
   .dock-artist{font-size:9px}
@@ -963,13 +1496,48 @@ body.has-mini .toast-region,
   .track-list{border-radius:18px}
   .track-item{font-size:12.5px;padding:7px 10px}
 
+  .artist-section{
+    padding-inline:12px;
+    padding-top:calc(var(--artist-folder-overlap) + 8px);
+  }
+  .artist-spine{padding-left:8px;padding-right:2px}
+  .artist-spine-name{font-size:clamp(14px,3.4vw,20px)}
+  .artist-spine-number{left:8px;font-size:clamp(28px,8vw,46px)}
+  .artist-panel-content{
+    gap:9px;
+    padding:12px 10px 12px 10px;
+  }
+  .artist-panel-name{font-size:clamp(20px,5.4vw,32px)}
+  .artist-panel-meta{font-size:8px}
+  .artist-panel-main{
+    grid-template-columns:1fr;
+    grid-template-rows:minmax(0,1fr) auto;
+    gap:8px;
+  }
+  .artist-panel-col.is-right{order:1;min-height:0}
+  .artist-panel-col.is-left{order:2;flex:none}
+  .artist-panel-col.is-left .artist-block-head,
+  .artist-panel-col.is-left .artist-tracks{display:none}
+  .artist-panel-col.is-left .artist-bio{
+    margin-top:0;
+    line-height:1.34;
+    font-size:9.5px;
+  }
+  .artist-block-head h4,.artist-block-head span{font-size:8px}
+  .artist-album.is-huge{grid-column:span 2;grid-row:span 2}
+  .artist-album.is-large{grid-column:span 2;grid-row:span 2}
+
   .mini-player{width:calc(100% - 16px);padding:7px 8px 9px;border-radius:15px}
   .mini-art{width:38px;height:38px;border-radius:8px}
   .mini-copy strong{font-size:12.5px}
   .mini-copy span{font-size:9px}
   .mini-button{width:35px;height:35px}
   .toast-region{right:12px}
-  .player-page .toast-region{right:calc(10px + var(--fab-size) + 12px);width:min(300px,calc(100vw - 92px))}
+  .player-page .toast-region{
+    left:calc(10px + var(--fab-size) + 12px);
+    right:auto;
+    width:min(300px,calc(100vw - 92px));
+  }
 }
 
 @media (max-width:390px){
@@ -978,10 +1546,34 @@ body.has-mini .toast-region,
   .player-key{height:50px}
 }
 
+/* Landscape and other very short viewports: the shelf still starts under the
+   collapsed strip, and the small bottom padding keeps its numbers readable. */
+@media (max-height:520px){
+  .artist-section{
+    padding-top:calc(var(--artist-folder-overlap) + 6px);
+    padding-bottom:calc(
+      var(--nav-bottom) + var(--nav-h) + var(--nav-gap) +
+      max(0px, var(--artist-dock-reserve) - 52px) + 2px
+    );
+  }
+}
+
 @media (prefers-reduced-motion:reduce){
   .player-fab,
   .player-key,
   .dock-btn,
+  .dock-toggle,
+  .dock-toggle svg,
+  .dock-head,
+  .dock-progress,
+  .dock-grid,
+  .player-dock,
+  .artist-section::after,
+  .artist-panel,
+  .artist-spine,
+  .artist-panel-content,
+  .artist-album,
+  .artist-track,
   .fab-search-field{transition:none !important}
   .toast{animation:none}
 }

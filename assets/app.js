@@ -5,6 +5,14 @@
   var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var root = document.documentElement;
 
+  /* Missing capture assets should disappear instead of showing a broken
+     image. Inline onerror handlers are disallowed by the site CSP. */
+  document.querySelectorAll(".phone-shot, .media-poster").forEach(function (image) {
+    var remove = function () { image.remove(); };
+    if (image.complete && image.naturalWidth === 0) remove();
+    else image.addEventListener("error", remove);
+  });
+
   /* Year in the footer */
   var year = document.getElementById("year");
   if (year) year.textContent = String(new Date().getFullYear());
@@ -67,15 +75,18 @@
     var view = document.body.dataset.view || "home";
     var isPlayer = view === "player";
     var isRadio = view === "radio";
+    var isPodcast = view === "podcast";
     var atTop = window.scrollY < 60;
     var hasMini = !!mini && !mini.hidden;
     var hasRadio = document.body.classList.contains("has-radio");
 
     /* The top pill only exists while the page is at the top. The bottom
        switcher takes over after scrolling, and is always available on the
-       player and radio pages (which have no top bar at all). */
-    var showTop = !isPlayer && !isRadio && atTop;
-    var showBottom = isPlayer || isRadio || !atTop || hasMini || hasRadio;
+       player and radio pages (which have no top bar at all). The podcast
+       room has its own top bar and folder tabs, so both site bars stay out
+       of its way. */
+    var showTop = !isPlayer && !isRadio && !isPodcast && atTop;
+    var showBottom = !isPodcast && (isPlayer || isRadio || !atTop || hasMini || hasRadio);
 
     if (head) head.classList.toggle("is-hidden", !showTop);
     if (bottomNav) bottomNav.classList.toggle("is-visible", showBottom);
@@ -110,11 +121,33 @@
   /* ---- Scroll: header state + parallax ------------------------------------ */
   var parallax = document.querySelectorAll("[data-parallax]");
 
-  var onScroll = function () {
+  var scrollFrame = 0;
+  var updateScroll = function () {
+    scrollFrame = 0;
     var y = window.scrollY;
-    if (parallax.length) root.style.setProperty("--sy", String(y));
+    var view = document.body.dataset.view || "home";
+    /* The parallax orbs only exist on the marketing page. Writing --sy on the
+       root invalidates styles for every element, so never touch it on the
+       player or radio views (their scroll is already busy with the coverflow
+       morph). */
+    if (parallax.length && view !== "player" && view !== "radio" && view !== "podcast") {
+      root.style.setProperty("--sy", String(y));
+    }
     applyChrome();
     updateToc();
+  };
+
+  /* Coalesce scroll work into one frame: reading scrollY inside the event can
+     force a synchronous layout of the 3D shelf before the browser has painted
+     the previous frame. */
+  var onScroll = function () {
+    var view = document.body.dataset.view || "home";
+    /* The player and radio views have a fixed bottom switcher: scrolling does
+       not change their chrome, and their morph has its own rAF in the player
+       controller. Skip the extra scroll frame entirely. */
+    if (view === "player" || view === "radio" || view === "podcast") return;
+    if (scrollFrame) return;
+    scrollFrame = window.requestAnimationFrame(updateScroll);
   };
 
   window.addEventListener("scroll", onScroll, { passive: true });
@@ -122,6 +155,7 @@
   document.addEventListener("muzic:route", applyChrome);
   window.addEventListener("muzic:minichange", applyChrome);
   window.addEventListener("muzic:radiochange", applyChrome);
+  applyChrome();
   onScroll();
 
   /* ---- Reveal on first view ----------------------------------------------- */
@@ -185,7 +219,7 @@
       ? stage.parentElement.querySelector(".ascii-caption")
       : null;
 
-    var updateScroll = function () {
+    var updateAsciiScroll = function () {
       var box = stage.getBoundingClientRect();
       var vw = window.innerWidth;
       var vh = window.innerHeight;
@@ -208,9 +242,9 @@
 
     show(0);
     fit();
-    updateScroll();
-    window.addEventListener("resize", function () { fit(); updateScroll(); });
-    window.addEventListener("scroll", updateScroll, { passive: true });
+    updateAsciiScroll();
+    window.addEventListener("resize", function () { fit(); updateAsciiScroll(); });
+    window.addEventListener("scroll", updateAsciiScroll, { passive: true });
 
     if (!reduceMotion) {
       var period = (headset.count / headset.fps) * 1000;
@@ -249,4 +283,42 @@
       });
     }
   }
+
+  /* ---- Home hero + feature clips -----------------------------------------
+     The hero frame and each feature tile ship with CSS art. A real capture
+     fades in only once its file exists, so a missing asset never shows a
+     black video box or a broken image. */
+  var heroShot = document.querySelector(".phone-shot");
+  if (heroShot) {
+    if (heroShot.complete && heroShot.naturalWidth) {
+      heroShot.classList.add("is-loaded");
+    } else {
+      heroShot.addEventListener("load", function () {
+        heroShot.classList.add("is-loaded");
+      });
+    }
+  }
+
+  document.querySelectorAll(".feature-media").forEach(function (media) {
+    var video = media.querySelector("video");
+    if (!video) return;
+
+    var reveal = function () { media.classList.add("is-live"); };
+    video.addEventListener("loadeddata", reveal);
+    if (video.readyState >= 2) reveal();
+
+    if (reduceMotion || !("IntersectionObserver" in window)) return;
+
+    var clipObserver = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (!entry.isIntersecting) return;
+        var el = entry.target.querySelector("video");
+        if (!el) return;
+        var attempt = el.play();
+        if (attempt && attempt.catch) attempt.catch(function () {});
+      });
+    }, { threshold: 0.6 });
+
+    clipObserver.observe(media);
+  });
 })();

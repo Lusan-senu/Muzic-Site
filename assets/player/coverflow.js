@@ -7,7 +7,9 @@
    Markup contract (owned by player-app.js):
      viewport  .grid-wrap   – the scroll container
      stage     .album-grid  – holds .tile children, one per album
-   Each .tile gets four faces: .tile-front, .tile-back, .tile-spine, .tile-edge. */
+   Each .tile gets a front plus the two side faces that make up the slab:
+   .tile-front, .tile-spine, .tile-edge. Only the side facing the camera is
+   painted. */
 (function (global) {
   "use strict";
 
@@ -30,9 +32,17 @@
     constructor(viewport, stage, options) {
       this.viewport = viewport;
       this.stage = stage;
+      this.caption = viewport.parentElement
+        ? viewport.parentElement.querySelector(".flow-caption")
+        : null;
       this.options = options || {};
       this.onActivate = this.options.onActivate || function () {};
       this.onFocus = this.options.onFocus || function () {};
+      /* Vertical wheel is the shelf's only while the pointer is genuinely
+         over a cover (or the compressed strip). Elsewhere it belongs to the
+         page, so scrolling up and down cannot drag the shelf to its end. */
+      this.shouldCaptureWheel = this.options.shouldCaptureWheel ||
+        function () { return true; };
 
       this.tiles = [];
       this.focusIndex = -1;
@@ -40,13 +50,26 @@
 
       /* geometry, set by layout() */
       this.size = 240;
-      this.thick = 10;
       this.step = 40;      /* gap between neighbouring slabs */
       this.open = 160;     /* room kept either side of the centred cover */
       this.scrollStep = 70; /* scroll distance for one album */
       this.angle = 78;     /* degrees a slab is turned edge-on */
       this.reach = 12;
       this.lift = 0;       /* upward offset so the flow hugs the top */
+      /* The tile boxes stay at a fixed size; the shrink to the header strip is
+         a transform scale. That keeps text, spines and shadows out of the
+         per-frame layout/paint path. */
+      this.baseSize = 0;
+      this.baseThick = 10;
+      this.baseSpine = 8;
+      this.scale = 1;
+      this.morph = 0;
+      this.fullSize = 0;
+      this.stripHeight = 150;
+      this._baseWidth = 0;
+      this._perspective = 0;
+      this._captionLift = -1;
+      this._tiny = false;
 
       this._frame = 0;
       this._range = [0, -1];
@@ -59,6 +82,9 @@
       this._dragMoved = false;
       this._lastInput = 0;
       this._resizeFrame = 0;
+      this._lastWidth = 0;
+      this._pageMorphing = false;
+      this._frozenStep = 0;
 
       /* Native scrolling needs real width, so the stage rides a sizer. */
       this.sizer = document.createElement("div");
@@ -76,19 +102,27 @@
       var viewport = this.viewport;
 
       viewport.addEventListener("scroll", () => {
+        var left = viewport.scrollLeft;
         if (!this._writing) {
           /* The visitor is dragging a scrollbar, swiping or using a trackpad. */
           this._lastInput = Date.now();
           this._animating = false;
-          this._target = viewport.scrollLeft;
+          this._target = left;
           this._scheduleSnap(150);
         }
-        this._queueRender();
+        this._queueRender(false, left);
       }, { passive: true });
 
       viewport.addEventListener("wheel", (event) => {
         if (!this.tiles.length) return;
-        var delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
+
+        var dx = event.deltaX;
+        var dy = event.deltaY;
+        var horizontal = Math.abs(dx) > Math.abs(dy);
+        /* Horizontal gestures always browse. Vertical gestures only browse
+           when over a cover or the compact strip; otherwise the page scrolls. */
+        if (!horizontal && !this.shouldCaptureWheel(event)) return;
+        var delta = horizontal ? dx : dy;
         if (!delta) return;
         event.preventDefault();
         this._lastInput = Date.now();
@@ -178,7 +212,14 @@
       });
 
       if ("ResizeObserver" in window) {
-        this._observer = new ResizeObserver(() => this.refresh());
+        this._observer = new ResizeObserver((entries) => {
+          var entry = entries[entries.length - 1];
+          var box = entry && entry.contentRect;
+          /* Use the measured box instead of reading clientWidth/clientHeight
+             in a rAF: the observer has already run layout, so this avoids a
+             forced synchronous reflow on every morph frame. */
+          this.layout(box ? box.width : 0, box ? box.height : 0);
+        });
         this._observer.observe(viewport);
       }
     }
@@ -193,39 +234,113 @@
       });
     }
 
-    layout() {
-      var width = this.viewport.clientWidth;
-      var height = this.viewport.clientHeight;
+    layout(measuredWidth, measuredHeight) {
+      var width = measuredWidth || this.viewport.clientWidth;
+      var height = measuredHeight || this.viewport.clientHeight;
       if (width < 2 || height < 2) return;
 
-      var size = clamp(Math.min(height * 0.65, width * 0.5), 100, 420);
+      /* Preserve the visitor's position inside the shelf while the stage
+         changes height. Scaling scrollLeft by the same ratio keeps a focused
+         album centred without snapping it to a neighbour mid-morph. */
+      var previousStep = this.scrollStep;
+      var previousLeft = this.viewport.scrollLeft;
+
+      var rawSize = clamp(Math.min(height * 0.65, width * 0.5), 56, 420);
+      if (!this.fullSize || rawSize > this.fullSize + 12 || this.morph < 0.02) {
+        this.fullSize = rawSize;
+      }
+      var size = rawSize;
+      if (this.morph > 0.0005) {
+        var stripSize = clamp(
+          Math.min(this.stripHeight * 0.65, width * 0.5), 56, 420
+        );
+        size = this.fullSize + (stripSize - this.fullSize) * this.morph;
+      }
       this.size = size;
-      this.thick = clamp(size * 0.034, 7, 17);
       this.step = clamp(size * 0.2, 24, 84);
       this.open = size * 0.6;
-      this.scrollStep = Math.max(42, this.step * 1.5);
-      this.reach = clamp(Math.ceil(width / 2 / this.step) + 3, 6, 40);
+      var nextScrollStep = Math.max(42, this.step * 1.5);
+      this.scrollStep =
+        this._pageMorphing && this._frozenStep > 0 ? this._frozenStep : nextScrollStep;
+      this.reach = clamp(Math.ceil(width / 2 / this.step) + 3, 6, 12);
 
-      /* Pull the covers toward the top of the viewport. The empty band that
-         used to sit above the flow is reclaimed, and the caption below is
-         lifted over the now-empty lower part of the flow viewport. */
-      this.lift = Math.max(0, height / 2 - size / 2 - 48);
-      var bottomGap = Math.max(0, height / 2 - size / 2 + this.lift);
-      var captionLift = Math.max(0, bottomGap - 24);
-      var libraryView = this.viewport.parentElement;
-      if (libraryView) {
-        libraryView.style.setProperty("--flow-caption-lift", captionLift.toFixed(1) + "px");
+      /* Below this size the vertical spine labels are unreadable anyway;
+         dropping them avoids laying out and rasterising text on every visible
+         slab of the collapsed strip. */
+      var tiny = size < 110;
+      if (tiny !== this._tiny) {
+        this._tiny = tiny;
+        this.stage.classList.toggle("is-flow-tiny", tiny);
       }
 
       var style = this.stage.style;
-      style.setProperty("--cover", Math.round(size) + "px");
-      style.setProperty("--thick", this.thick.toFixed(1) + "px");
-      style.setProperty("--spine-size", Math.max(9, this.thick * 0.7).toFixed(1) + "px");
-      style.width = width + "px";
-      style.perspective = Math.round(size * 3.4) + "px";
+      /* The CSS box is the largest cover the flow has shown. It only grows in
+         coarse steps (or resets when the width changes), so shrinking during
+         the scroll morph costs one transform per tile instead of a full
+         relayout of every cover face, spine and label. */
+      var base = this.baseSize;
+      var baseWidthChanged = width !== this._baseWidth;
+      /* While the stage is collapsing, never touch the tile CSS box: a change
+         here restyles every cover face and is the biggest jank source. On the
+         way back up, grow it in coarse steps so the shelf stays crisp without
+         relayouting on each frame. */
+      var growStep = this.morph < 0.02 ? 0.5 : 48;
+      if (!base || baseWidthChanged || size > base + growStep) {
+        this._baseWidth = width;
+        base = size;
+        this.baseSize = base;
+        this.baseThick = clamp(base * 0.034, 7, 17);
+        this.baseSpine = Math.max(9, this.baseThick * 0.7);
+        style.setProperty("--cover", Math.round(base) + "px");
+        style.setProperty("--thick", this.baseThick.toFixed(1) + "px");
+        style.setProperty("--spine-size", this.baseSpine.toFixed(1) + "px");
+      }
+      this.scale = this.size / this.baseSize;
 
-      this._sizeSizer(width);
-      this._queueRender(true);
+      /* Pull the covers toward the top of the viewport. The empty band that
+         used to sit above the flow is reclaimed, and the caption below is
+         lifted over the now-empty lower part of the flow viewport. Write the
+         lift on the caption itself: setting it on the library view would make
+         the whole coverflow subtree inherit a new value every frame. */
+      this.lift = Math.max(0, height / 2 - size / 2 - 48);
+      var bottomGap = Math.max(0, height / 2 - size / 2 + this.lift);
+      var captionLift = Math.max(0, bottomGap - 24);
+      var caption = this.caption;
+      if (caption && Math.abs(captionLift - this._captionLift) > 1.5) {
+        this._captionLift = captionLift;
+        caption.style.setProperty("--flow-caption-lift", captionLift.toFixed(1) + "px");
+      }
+
+      var viewportWidthChanged = width !== this._lastWidth;
+      if (viewportWidthChanged) {
+        this._lastWidth = width;
+        style.width = width + "px";
+      }
+      if (viewportWidthChanged || this.scrollStep !== previousStep) this._sizeSizer(width);
+      var perspective = Math.round(size * 3.4);
+      if (perspective !== this._perspective) {
+        this._perspective = perspective;
+        style.perspective = perspective + "px";
+      }
+      if (this.tiles.length && previousStep > 0) {
+        var nextLeft = previousLeft * (this.scrollStep / previousStep);
+        if (Math.abs(nextLeft - previousLeft) > 0.35) {
+          nextLeft = clamp(nextLeft, 0, this._maxScroll());
+          previousLeft = nextLeft;
+          this._write(nextLeft);
+        }
+      }
+      /* Render in the observer/rAF callback (after layout, before paint) so
+         the shelf never trails the stage by a frame. Cancel any render the
+         scroll event queued for the same frame, and use the scroll offset we
+         already know instead of reading scrollLeft again (a read here would
+         force a synchronous layout). */
+      if (this._frame) {
+        window.cancelAnimationFrame(this._frame);
+        this._frame = 0;
+      }
+      this._queuedLeft = null;
+      this._render(previousLeft);
     }
 
     _sizeSizer(width) {
@@ -271,6 +386,37 @@
       return Date.now() - this._lastInput;
     }
 
+    /* Stop any pending wheel glide/snap. The page calls this when its own
+       scroll starts so the shelf stays on the album the visitor left it on. */
+    settleMotion() {
+      window.clearTimeout(this._snapTimer);
+      this._animating = false;
+    }
+
+    /* Player page tells the shelf how far the stage has collapsed, so the
+       covers shrink on a straight ramp instead of inheriting the jumpy flex
+       height (and on phones, where width caps the cover size, without
+       freezing for the first half of the gesture). */
+    setMorph(progress, stripHeight) {
+      this.morph = clamp(progress, 0, 1);
+      if (stripHeight > 0) this.stripHeight = stripHeight;
+    }
+
+    /* The page morph changes the visual step every frame. Freeze the
+       scroll-to-album mapping for its duration so we do not rewrite
+       scrollLeft (and the sizer width) on every frame; restore it once. */
+    setPageMorphing(active) {
+      active = !!active;
+      if (active === this._pageMorphing) return;
+      this._pageMorphing = active;
+      if (active) {
+        this._frozenStep = this.scrollStep;
+      } else {
+        this._frozenStep = 0;
+        this.refresh();
+      }
+    }
+
     focusOn(key, animate) {
       var index = this.indexOfKey(key);
       if (index < 0) return;
@@ -289,11 +435,12 @@
     }
 
     _write(left) {
+      var next = clamp(left, 0, this._maxScroll());
       this._writing = true;
-      this.viewport.scrollLeft = clamp(left, 0, this._maxScroll());
+      this.viewport.scrollLeft = next;
       /* Scroll events fire asynchronously, so release the flag afterwards. */
       window.requestAnimationFrame(() => { this._writing = false; });
-      this._queueRender();
+      this._queueRender(false, next);
     }
 
     _moveTo(left, immediate) {
@@ -330,12 +477,15 @@
 
     /* ---- drawing ----------------------------------------------------------- */
 
-    _queueRender(force) {
+    _queueRender(force, left) {
       if (force) this._forceRender = true;
+      if (typeof left === "number") this._queuedLeft = left;
       if (this._frame) return;
       this._frame = window.requestAnimationFrame(() => {
         this._frame = 0;
-        this._render();
+        var queued = this._queuedLeft;
+        this._queuedLeft = null;
+        this._render(queued);
       });
     }
 
@@ -346,17 +496,20 @@
       var x = sign * (near * this.open + Math.max(abs - 1, 0) * this.step);
       var focus = 1 - near;
       var z = focus * this.size * 0.16;
-      var scale = 1 + focus * 0.04;
+      var scale = this.scale * (1 + focus * 0.04);
       var turn = this.angle * near * -sign; /* left slabs turn one way, right the other */
       return "translate3d(" + x.toFixed(1) + "px," + (-this.lift).toFixed(1) + "px," + z.toFixed(1) + "px) rotateY(" +
-        (turn).toFixed(2) + "deg) scale(" + scale.toFixed(3) + ")";
+        (turn).toFixed(2) + "deg) scale(" + scale.toFixed(4) + ")";
     }
 
-    _render() {
+    _render(scrollLeft) {
       var count = this.tiles.length;
       if (!count) return;
 
-      var pos = clamp(this.viewport.scrollLeft / this.scrollStep, 0, count - 1);
+      var left = typeof scrollLeft === "number"
+        ? scrollLeft
+        : this.viewport.scrollLeft;
+      var pos = clamp(left / this.scrollStep, 0, count - 1);
       var lo = Math.max(0, Math.floor(pos - this.reach));
       var hi = Math.min(count - 1, Math.ceil(pos + this.reach));
 
@@ -370,7 +523,17 @@
       for (var i = lo; i <= hi; i++) {
         var tile = this.tiles[i];
         if (tile.classList.contains("is-off")) tile.classList.remove("is-off");
-        tile.style.transform = this._transformFor(i - pos);
+        var d = i - pos;
+        tile.style.transform = this._transformFor(d);
+        /* Only one of the two side faces can face the viewer (or neither,
+           when the sleeve is square to the camera). Hidden faces skip
+           rasterisation, which matters a lot when the strip is dense. */
+        var side = d < -0.04 ? "left" : (d > 0.04 ? "right" : "center");
+        if (tile._flowSide !== side) {
+          tile._flowSide = side;
+          tile.classList.toggle("is-face-left", side === "left");
+          tile.classList.toggle("is-face-right", side === "right");
+        }
       }
 
       var nearest = clamp(Math.round(pos), 0, count - 1);

@@ -99,6 +99,24 @@
     return value < 10 ? "0" + value : String(value);
   }
 
+  /* Intl formatters are relatively expensive to construct. The radio page
+     calls this every 30 s and for every visible station row, so reuse one
+     formatter per time zone instead of building a new object each time. */
+  var FORMATTERS = new Map();
+
+  function formatterFor(zone) {
+    var formatter = FORMATTERS.get(zone);
+    if (formatter) return formatter;
+    formatter = new Intl.DateTimeFormat("en-GB", {
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false,
+      timeZone: zone
+    });
+    FORMATTERS.set(zone, formatter);
+    return formatter;
+  }
+
   function offsetTime(station) {
     var lon = Number(station && station.lon);
     if (!isFinite(lon)) return "";
@@ -112,12 +130,7 @@
     var zone = findZone(station);
     if (zone) {
       try {
-        return new Intl.DateTimeFormat("en-GB", {
-          hour: "2-digit",
-          minute: "2-digit",
-          hour12: false,
-          timeZone: zone
-        }).format(new Date());
+        return formatterFor(zone).format(new Date());
       } catch (error) { /* fall through to longitude */ }
     }
     return offsetTime(station);

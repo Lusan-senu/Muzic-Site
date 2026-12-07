@@ -1,4 +1,5 @@
 _test-audio/
+CAPTURE.md
 .DS_Store
 *.log
 .env

@@ -34,7 +34,17 @@
     reconnectBtn: $("reconnect-btn"),
     emptyNote: $("empty-note"),
 
+    playerMain: document.querySelector(".player-main"),
+    playerStage: document.querySelector(".player-stage"),
+    playerHero: document.querySelector(".player-hero"),
+    fabRail: document.querySelector(".player-fab-rail"),
+    flowCaption: document.querySelector(".flow-caption"),
+    artistSection: document.querySelector(".artist-section"),
+    artistList: $("artist-list"),
     dock: $("player-dock"),
+    dockToggle: $("dock-toggle"),
+    dockProgress: document.querySelector("#player-dock .dock-progress"),
+    dockGrid: document.querySelector("#player-dock .dock-grid"),
     dockTitle: $("dock-title"),
     dockArtist: $("dock-artist"),
     dockSeek: $("dock-seek"),
@@ -73,9 +83,33 @@
   });
   var flow = new Muzic.Coverflow(els.gridWrap, els.grid, {
     onActivate: function (key) { playAlbum(key); },
-    onFocus: function (key) { onFlowFocus(key); }
+    onFocus: function (key) { onFlowFocus(key); },
+    shouldCaptureWheel: function (event) {
+      /* Never steal the wheel from an in-flight page scroll. Once the page
+         settles, a wheel directly on a cover (or the compact strip) browses
+         the shelf again. */
+      if (Date.now() - lastPageScrollAt < 200) return false;
+      var target = event && event.target;
+      if (target && target.closest && target.closest(".tile")) return true;
+      return !!(els.playerMain && els.playerMain.classList.contains("is-flow-collapsed"));
+    }
   });
-  window.__muzicDebug = { library: library, audio: audio, store: store, flow: flow };
+
+  var artists = Muzic.Artists ? new Muzic.Artists({
+    list: els.artistList,
+    coverFor: createCover,
+    onPlayTrack: function (id) { playById(id); },
+    onPlayAlbum: function (key) { playAlbum(key); },
+    formatTime: formatTime
+  }) : null;
+
+  window.__muzicDebug = {
+    library: library,
+    audio: audio,
+    store: store,
+    flow: flow,
+    artists: artists
+  };
 
   var byId = new Map();
   var allAlbums = [];       /* every album, in shelf order */
@@ -99,6 +133,23 @@
   var storageWarningShown = false;
   var lastStateSave = 0;
   var lastMiniVisible = null;
+  var flowFrame = 0;
+  var flowViewportH = 0;
+  var flowHeroH = 0;
+  var flowStripH = 150;
+  var flowPadBottom = 0;
+  var flowMorphEnd = 0;
+  var flowMorphing = false;
+  var flowFaded = false;
+  var flowCollapsed = false;
+  var flowFadeValue = "";
+  var flowCaptionH = "";
+  var lastPageScrollAt = 0;
+  var autoDockCollapsed = false;
+  var manualDock = null;       /* null = follow scroll, true/false = override */
+  var dockCollapsedState = false;
+  var pendingScrollY = 0;
+  var hasPendingScrollY = false;
 
   function isPlayerView() {
     return document.body.dataset.view === "player";
@@ -394,8 +445,6 @@
 
     var front = document.createElement("div");
     front.className = "tile-front";
-    var back = document.createElement("div");
-    back.className = "tile-back";
     var edge = document.createElement("div");
     edge.className = "tile-edge";
 
@@ -413,7 +462,6 @@
     edge.appendChild(line.cloneNode(true));
 
     tile.appendChild(front);
-    tile.appendChild(back);
     tile.appendChild(spine);
     tile.appendChild(edge);
     fillFront(tile, album);
@@ -535,6 +583,8 @@
     if (!track) {
       els.dockTitle.textContent = "Choose a track";
       els.dockArtist.textContent = "Add music to begin";
+      els.dockArtist.disabled = true;
+      delete els.dockArtist.dataset.trackId;
       els.dockSeek.value = "0";
       els.dockSeek.disabled = true;
       setRangeFill(els.dockSeek, 0);
@@ -547,6 +597,8 @@
 
     els.dockTitle.textContent = track.title;
     els.dockArtist.textContent = track.artist || "Unknown artist";
+    els.dockArtist.disabled = false;
+    els.dockArtist.dataset.trackId = track.id;
 
     var isLoaded = audio.track && audio.track.id === track.id;
     if (isLoaded && isFinite(els.audio.duration) && els.audio.duration > 0) {
@@ -636,12 +688,201 @@
     updateMiniProgress();
   }
 
+  /* ---- Scroll morph + collapsible dock ----------------------------------- */
+
+  function setDockCollapsed(collapsed) {
+    if (!els.dock || dockCollapsedState === collapsed) return;
+    dockCollapsedState = collapsed;
+    els.dock.classList.toggle("is-collapsed", collapsed);
+    els.dock.dataset.collapsed = collapsed ? "true" : "false";
+
+    if (els.dockToggle) {
+      els.dockToggle.setAttribute("aria-expanded", collapsed ? "false" : "true");
+      els.dockToggle.setAttribute(
+        "aria-label",
+        collapsed ? "Expand player details" : "Collapse player details"
+      );
+      els.dockToggle.title = collapsed ? "Expand player details" : "Collapse player details";
+    }
+
+    /* The static title stays in the accessibility tree while folded away so
+       the current track is still announced; only interactive rows go inert. */
+    [els.dockProgress, els.dockGrid].forEach(function (element) {
+      if (!element) return;
+      if (collapsed) {
+        element.setAttribute("inert", "");
+        element.setAttribute("aria-hidden", "true");
+      } else {
+        element.removeAttribute("inert");
+        element.removeAttribute("aria-hidden");
+      }
+    });
+  }
+
+  function applyDockState() {
+    setDockCollapsed(manualDock === null ? autoDockCollapsed : manualDock);
+  }
+
+  function measureStagePadding() {
+    if (!els.playerStage) return;
+    var rootStyle = window.getComputedStyle(document.documentElement);
+    var navBottom = parseFloat(rootStyle.getPropertyValue("--nav-bottom"));
+    var navH = parseFloat(rootStyle.getPropertyValue("--nav-h"));
+    var navGap = parseFloat(rootStyle.getPropertyValue("--nav-gap"));
+    var dockH = parseFloat(rootStyle.getPropertyValue("--dock-h"));
+    if (!isFinite(dockH)) dockH = 0;
+
+    /* Mirror the responsive --stage-pad-bottom rules: below 900px the dock
+       shares the bottom stack, and the 800-899px band adds a little more
+       clearance. */
+    var width = window.innerWidth || document.documentElement.clientWidth || 0;
+    var extra = width <= 899 ? (width <= 799 ? 10 : 14) : 10;
+    flowPadBottom =
+      (isFinite(navBottom) ? navBottom : 14) +
+      (isFinite(navH) ? navH : 58) +
+      (isFinite(navGap) ? navGap : 12) +
+      (width <= 899 ? dockH : 0) + extra;
+  }
+
+  function measureFlowGeometry() {
+    flowViewportH = window.innerHeight || document.documentElement.clientHeight || 0;
+    var measuredHero = els.playerHero ? els.playerHero.offsetHeight : 0;
+    /* The player view is hidden on the marketing/radio routes: keep the last
+       real measurement instead of collapsing the morph range to 120px. */
+    if (measuredHero > 0) flowHeroH = measuredHero;
+    else if (!flowHeroH) flowHeroH = flowViewportH;
+
+    /* The strip height changes with the responsive breakpoints in CSS. Read it
+       here (not on every scroll frame) so the morph can finish exactly when
+       the pinned stage meets the top of the artist folder. */
+    if (els.playerMain) {
+      var strip = parseFloat(
+        window.getComputedStyle(els.playerMain).getPropertyValue("--flow-strip-h")
+      );
+      if (strip > 0) flowStripH = strip;
+    }
+    measureStagePadding();
+    flowMorphEnd = Math.max(120, flowHeroH - flowStripH);
+  }
+
+  function applyFlowFade(progress) {
+    /* Keep the caption and action rail readable while the stage is still
+       large; fade them only as the shelf approaches the strip. Hiding them at
+       36% (the old curve) left a blank half-screen before the folder rose. */
+    var fade = clampNumber(1 - (progress - 0.5) / 0.4, 0, 1);
+    var fadeKey = fade.toFixed(3);
+    if (fadeKey !== flowFadeValue) {
+      flowFadeValue = fadeKey;
+      if (els.fabRail) els.fabRail.style.opacity = fadeKey;
+      if (els.empty) els.empty.style.opacity = fadeKey;
+      if (els.importStatus) els.importStatus.style.opacity = fadeKey;
+      if (els.reconnect) els.reconnect.style.opacity = fadeKey;
+      if (els.flowCaption) els.flowCaption.style.opacity = fadeKey;
+    }
+    /* Quantise the height clamp to 5% steps. Changing it every frame forces a
+       second layout of the caption/grid viewport (and a coverflow resize) in
+       addition to the stage height change; 20 steps are visually seamless and
+       far cheaper. */
+    var captionHeight = (Math.max(0, 1 - Math.round(progress * 20) / 20) * 240).toFixed(1);
+    if (captionHeight !== flowCaptionH) {
+      flowCaptionH = captionHeight;
+      if (els.flowCaption) els.flowCaption.style.maxHeight = captionHeight + "px";
+    }
+  }
+
+  function applyFlowMorph() {
+    if (!els.playerMain) return;
+    if (!flowHeroH) measureFlowGeometry();
+    var heroH = flowHeroH || flowViewportH;
+    var end = flowMorphEnd || Math.max(120, heroH - flowStripH);
+    var y;
+    if (hasPendingScrollY) {
+      y = pendingScrollY;
+      hasPendingScrollY = false;
+    } else {
+      y = Math.max(0, window.scrollY || window.pageYOffset || 0);
+    }
+    /* Linear, not eased: the stage bottom and the artist folder top are both
+       anchored to the document, so a linear ramp keeps them glued together for
+       the whole gesture. An eased curve finishes early and leaves a large
+       blank band between the strip and the folder. */
+    var progress = isPlayerView()
+      ? clampNumber(y / Math.max(1, end), 0, 1)
+      : 0;
+
+    if (flow && flow.setMorph) flow.setMorph(progress, flowStripH);
+    if (flow && flow.setPageMorphing) {
+      flow.setPageMorphing(progress > 0.0005 && progress < 0.999);
+    }
+
+    /* Write height/padding directly instead of through a custom property.
+       A custom-property change on the stage makes Blink re-resolve style for
+       the whole stage subtree (~200 elements) every frame; a plain height
+       change is layout-only and far cheaper. */
+    if (els.playerStage) {
+      if (!flowPadBottom) measureFlowGeometry();
+      var stageH = heroH - (heroH - flowStripH) * progress;
+      els.playerStage.style.height = stageH.toFixed(1) + "px";
+      els.playerStage.style.paddingBottom =
+        (flowPadBottom * (1 - progress)).toFixed(1) + "px";
+    }
+    applyFlowFade(progress);
+
+    var morphing = progress > 0.005;
+    if (morphing !== flowMorphing) {
+      flowMorphing = morphing;
+      els.playerMain.classList.toggle("is-flow-morphing", morphing);
+    }
+    /* Everything in the fade reaches opacity 0 at this point, so it also
+       leaves the tab order and the accessibility tree here. */
+    var faded = progress > 0.9;
+    if (faded !== flowFaded) {
+      flowFaded = faded;
+      els.playerMain.classList.toggle("is-flow-faded", faded);
+    }
+    /* At the end the whole visible shelf is the header strip, so its empty
+       gaps should scroll the flow too, not the document. */
+    var collapsed = progress > 0.98;
+    if (collapsed !== flowCollapsed) {
+      flowCollapsed = collapsed;
+      els.playerMain.classList.toggle("is-flow-collapsed", collapsed);
+    }
+
+    autoDockCollapsed = progress > 0.2;
+    /* An explicit "expand" is a peek: the next scroll hands control back to
+       the page. An explicit collapse is kept until the arrow is tapped again. */
+    if (manualDock === false && y > 4) manualDock = null;
+    applyDockState();
+  }
+
+  function scheduleFlowMorph() {
+    if (flowFrame) return;
+    var frame = 0;
+    var timer = 0;
+    var run = function () {
+      if (flowFrame !== frame) return;
+      window.clearTimeout(timer);
+      flowFrame = 0;
+      applyFlowMorph();
+    };
+    frame = window.requestAnimationFrame(run);
+    flowFrame = frame;
+    /* A tab that was hidden can leave a pending animation frame behind. The
+       fallback keeps the scroll morph alive when rAF never arrives. */
+    timer = window.setTimeout(run, 120);
+  }
+
   function syncDockSpace() {
     if (!els.dock) return;
     var height = els.dock.offsetHeight;
     if (height > 0) {
       document.documentElement.style.setProperty("--dock-h", height + "px");
     }
+    /* The stage padding depends on --dock-h below 900px. Refresh it when the
+       dock folds/unfolds so content never sits underneath it. */
+    var previousPad = flowPadBottom;
+    measureStagePadding();
+    if (flowPadBottom !== previousPad && isPlayerView()) scheduleFlowMorph();
   }
 
   function showStatus(text, visible) {
@@ -758,6 +999,7 @@
     markActive(audio.track ? audio.track.id : "");
 
     flow.sync();
+    if (artists) artists.sync(library.tracks);
     window.requestAnimationFrame(function () {
       flow.refresh();
       var album = albumOfTrack.get(selectedId);
@@ -804,10 +1046,63 @@
     }
     var count = album.tracks.length;
     els.flowTitle.textContent = album.title;
-    els.flowArtist.textContent = album.artist +
+
+    els.flowArtist.replaceChildren();
+    var artistLink = document.createElement("button");
+    artistLink.type = "button";
+    artistLink.className = "flow-artist-link";
+    artistLink.textContent = album.artist;
+    artistLink.setAttribute("aria-label", "Show " + album.artist + " artist card");
+    els.flowArtist.appendChild(artistLink);
+    els.flowArtist.appendChild(document.createTextNode(
       (album.year ? " \u00B7 " + album.year : "") +
-      " \u00B7 " + count + (count === 1 ? " track" : " tracks");
+      " \u00B7 " + count + (count === 1 ? " track" : " tracks")
+    ));
+
     renderTrackList(album);
+  }
+
+  function artistKeyFromName(name) {
+    if (!artists || !name) return "";
+    var names = Muzic.Artists && Muzic.Artists.artistNames
+      ? Muzic.Artists.artistNames(name)
+      : [name];
+    for (var i = 0; i < names.length; i++) {
+      var key = normalize(names[i]);
+      if (artists.artistByKey.has(key)) return key;
+    }
+    return "";
+  }
+
+  function artistKeyForAlbum(album) {
+    if (!album) return "";
+    var key = artistKeyFromName(album.artist);
+    if (key) return key;
+    for (var i = 0; i < album.tracks.length; i++) {
+      key = artistKeyFromName(album.tracks[i].artist);
+      if (key) return key;
+    }
+    return "";
+  }
+
+  function revealArtistCard(key) {
+    if (!artists || !key) return;
+    var reduce = window.matchMedia &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.scrollTo({
+      top: Math.max(0, document.documentElement.scrollHeight - window.innerHeight),
+      behavior: reduce ? "auto" : "smooth"
+    });
+    artists.openArtist(key);
+  }
+
+  function revealArtistForFocusedAlbum() {
+    var album = focusedKey ? albumByKey.get(focusedKey) : null;
+    revealArtistCard(artistKeyForAlbum(album));
+  }
+
+  function revealArtistForTrack(track) {
+    revealArtistCard(artistKeyFromName(track && track.artist));
   }
 
   function renderTrackList(album) {
@@ -1036,6 +1331,7 @@
     var track = event.detail.track;
     updateTileState(track);
     if (selectedId && selectedId === track.id) renderNow(track);
+    if (artists) artists.sync(library.tracks);
     checkAccess();
   });
 
@@ -1253,6 +1549,13 @@
     });
   }
 
+  if (els.dockToggle) {
+    els.dockToggle.addEventListener("click", function () {
+      manualDock = !dockCollapsedState;
+      applyDockState();
+    });
+  }
+
   els.dockSeek.addEventListener("input", function () {
     if (!audio.track || !isFinite(els.audio.duration) || els.audio.duration <= 0) return;
     var seconds = (Number(els.dockSeek.value) / 1000) * els.audio.duration;
@@ -1430,16 +1733,37 @@
 
   document.addEventListener("muzic:route", function (event) {
     var view = event.detail && event.detail.view;
-    if (view === "radio" && audio.playing) audio.pause();
+    if ((view === "radio" || view === "podcast") && audio.playing) audio.pause();
     if (view === "player") {
       window.requestAnimationFrame(function () {
         syncDockSpace();
+        measureFlowGeometry();
         flow.refresh();
         if (selectedId) focusAlbumOf(selectedId, false, false);
+        if (artists) artists.refresh();
+        scheduleFlowMorph();
       });
       document.title = audio.track
         ? audio.track.title + " \u2014 MUZIC"
         : "MUZIC \u2014 web player";
+    } else {
+      manualDock = null;
+      autoDockCollapsed = false;
+      applyDockState();
+      if (flow && flow.setPageMorphing) flow.setPageMorphing(false);
+      if (flow && flow.setMorph) flow.setMorph(0, flowStripH);
+      if (els.playerMain) {
+        if (els.playerStage) {
+          els.playerStage.style.height = "";
+          els.playerStage.style.paddingBottom = "";
+        }
+        flowFadeValue = "";
+        flowCaptionH = "";
+        applyFlowFade(0);
+        els.playerMain.classList.remove(
+          "is-flow-morphing", "is-flow-faded", "is-flow-collapsed"
+        );
+      }
     }
     updateMini();
   });
@@ -1453,9 +1777,40 @@
     updateMini();
   });
 
-  window.addEventListener("resize", syncDockSpace, { passive: true });
+  /* Podcasts are the third audio source. Starting an episode pauses the local
+     library so the two outputs never layer. */
+  window.addEventListener("muzic:podcastchange", function (event) {
+    var detail = event.detail || {};
+    if (detail.playing && audio.playing) audio.pause();
+    updateMini();
+  });
+
+  window.addEventListener("scroll", function () {
+    if (isPlayerView()) {
+      pendingScrollY = Math.max(0, window.scrollY || window.pageYOffset || 0);
+      hasPendingScrollY = true;
+      lastPageScrollAt = Date.now();
+      if (flow && flow.settleMotion) flow.settleMotion();
+      scheduleFlowMorph();
+    }
+  }, { passive: true });
+  window.addEventListener("pageshow", function () {
+    measureFlowGeometry();
+    scheduleFlowMorph();
+  });
+  window.setTimeout(function () {
+    measureFlowGeometry();
+    scheduleFlowMorph();
+  }, 180);
+  window.addEventListener("resize", function () {
+    syncDockSpace();
+    measureFlowGeometry();
+    scheduleFlowMorph();
+  }, { passive: true });
   if ("ResizeObserver" in window && els.dock) {
-    new ResizeObserver(syncDockSpace).observe(els.dock);
+    new ResizeObserver(function () {
+      syncDockSpace();
+    }).observe(els.dock);
   }
 
   window.addEventListener("pagehide", function () { savePlaybackState(true); });
@@ -1463,7 +1818,17 @@
     if (document.hidden) savePlaybackState(true);
   });
 
-  /* ---- Track list, reconnect button ------------------------------------- */
+  /* ---- Track list, artist link, reconnect button ------------------------ */
+
+  els.dockArtist.addEventListener("click", function () {
+    var id = els.dockArtist.dataset.trackId;
+    if (id) revealArtistForTrack(byId.get(id));
+  });
+
+  els.flowArtist.addEventListener("click", function (event) {
+    if (!event.target.closest(".flow-artist-link")) return;
+    revealArtistForFocusedAlbum();
+  });
 
   els.trackList.addEventListener("click", function (event) {
     var button = event.target.closest(".track-item");
@@ -1504,6 +1869,7 @@
   updatePlayState(false);
   updateMini();
   syncDockSpace();
+  applyFlowMorph();
   showStatus("Checking your saved library\u2026", true);
 
   library.init().then(finishRestore).catch(function (error) {

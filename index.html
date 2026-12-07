@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' blob: https://*.api.radio-browser.info https://basemaps.cartocdn.com https://*.basemaps.cartocdn.com; manifest-src 'self'; worker-src 'self' blob:; child-src 'self' blob:">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'none'; script-src 'self'; script-src-attr 'none'; style-src 'self'; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' blob: https://itunes.apple.com https://*.api.radio-browser.info https://basemaps.cartocdn.com https://*.basemaps.cartocdn.com https://*.wikipedia.org; manifest-src 'self'; worker-src 'self' blob:; frame-src 'none'; child-src 'self' blob:">
 <title>MUZIC — your music, your way</title>
 <meta name="description" content="MUZIC is a fast, private music player for Android. Offline playback, a real equalizer and lyrics that follow. No account, no ads, no tracking SDKs.">
 <meta name="theme-color" content="#060a0c" id="theme-color">
@@ -16,28 +16,14 @@
 <meta property="og:image:width" content="1024">
 <meta property="og:image:height" content="500">
 <meta name="twitter:card" content="summary_large_image">
-<script>
-  /* Resolve the theme before the first paint so there is no flash. */
-  (function () {
-    var el = document.documentElement;
-    if (el.dataset.theme) return;
-    var saved = null;
-    try { saved = localStorage.getItem("muzic-theme"); } catch (e) {}
-    if (saved !== "light" && saved !== "dark") {
-      saved = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches
-        ? "light" : "dark";
-    }
-    el.dataset.theme = saved;
-  })();
-</script>
+<script src="assets/boot-head.js"></script>
 <link rel="icon" href="assets/app-icon.png">
 <link rel="apple-touch-icon" href="assets/app-icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="assets/style.css">
 <link rel="stylesheet" href="assets/player.css">
-<link rel="stylesheet" href="assets/vendor/maplibre-gl.css">
 <link rel="stylesheet" href="assets/radio.css">
-<script>document.documentElement.className += " js";</script>
+<link rel="stylesheet" href="assets/podcast.css">
 </head>
 <body class="view-home" data-view="home">
 
@@ -58,19 +44,45 @@
   <symbol id="i-timer" viewBox="0 0 24 24"><circle cx="12" cy="13" r="7.2"/><path d="M12 9.2V13l2.4 1.6M9.5 3h5M12 3v2.8"/></symbol>
   <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M19.5 8.5A8 8 0 1 0 20 15"/><path d="M20 4v5h-5"/></symbol>
   <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+  <symbol id="i-chevron-up" viewBox="0 0 24 24"><path d="m5 15 7-7 7 7"/></symbol>
+  <symbol id="i-locate" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.4"/><circle cx="12" cy="12" r="2.4"/><path d="M12 2.4v3M12 18.6v3M2.4 12h3M18.6 12h3"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/></symbol>
   <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="11" height="12" rx="1.6"/><path d="M16 8V5.6A1.6 1.6 0 0 0 14.4 4H5.6A1.6 1.6 0 0 0 4 5.6v9.8A1.6 1.6 0 0 0 5.6 17H8"/></symbol>
   <symbol id="i-previous" viewBox="0 0 24 24"><path d="M6.5 5v14"/><path d="m18 6.5-9 5.5 9 5.5Z"/></symbol>
   <symbol id="i-next" viewBox="0 0 24 24"><path d="M17.5 5v14"/><path d="m6 6.5 9 5.5-9 5.5Z"/></symbol>
   <symbol id="i-volume" viewBox="0 0 24 24"><path d="M11 5 6.8 8.6H3.5v6.8h3.3L11 19Z"/><path d="M15 8.6a4.8 4.8 0 0 1 0 6.8M17.8 5.8a8.8 8.8 0 0 1 0 12.4"/></symbol>
   <symbol id="i-volume-muted" viewBox="0 0 24 24"><path d="M11 5 6.8 8.6H3.5v6.8h3.3L11 19Z"/><path d="m15.5 9.5 5 5M20.5 9.5l-5 5"/></symbol>
+  <symbol id="i-podcast" viewBox="0 0 24 24">
+    <path d="M4.8 13.4a7.2 7.2 0 0 1 14.4 0"/>
+    <rect x="3.2" y="12.6" width="3.8" height="7.4" rx="1.5"/>
+    <rect x="17" y="12.6" width="3.8" height="7.4" rx="1.5"/>
+    <path d="M12 14.6v5.6"/><circle cx="12" cy="13.4" r="1.2"/>
+  </symbol>
+  <symbol id="i-compass" viewBox="0 0 24 24">
+    <circle cx="12" cy="12" r="8.6"/>
+    <path d="m15.6 8.4-2.2 5-5 2.2 2.2-5Z"/>
+  </symbol>
+  <symbol id="i-library" viewBox="0 0 24 24">
+    <path d="M4.5 5.5h3.2v14H4.5zM10 5.5h3.2v14H10zM15.5 5.5h3.2v14h-3.2z"/>
+  </symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.4 4.4L19 7.3"/></symbol>
+  <symbol id="i-queue" viewBox="0 0 24 24"><path d="M4 7h11M4 12h11M4 17h7"/><path d="M18.5 13v6M15.5 16h6"/></symbol>
+  <symbol id="i-speed" viewBox="0 0 24 24"><path d="M4 17a8.4 8.4 0 1 1 16 0"/><path d="m12 14 4-4"/><circle cx="12" cy="15.4" r="1.3"/></symbol>
+  <symbol id="i-replay" viewBox="0 0 24 24"><path d="M4.5 10.5a8 8 0 1 1 1.4 6.7"/><path d="M4.5 5.5v5h5"/></symbol>
+  <symbol id="i-forward" viewBox="0 0 24 24"><path d="M19.5 10.5a8 8 0 1 0-1.4 6.7"/><path d="M19.5 5.5v5h-5"/></symbol>
+  <symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
+  <symbol id="i-arrow-down" viewBox="0 0 24 24"><path d="M12 4v16M6 14l6 6 6-6"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6"/><path d="M12 10.4V17M12 7.2v.2"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 7h15M9.5 7V4.8h5V7M6.6 7l.9 12.2h9l.9-12.2"/><path d="M10 11v5M14 11v5"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3.6v2.2M12 18.2v2.2M3.6 12h2.2M18.2 12h2.2M6.1 6.1l1.6 1.6M16.3 16.3l1.6 1.6M6.1 17.9l1.6-1.6M16.3 7.7l1.6-1.6"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v10M7.5 10.5 12 15l4.5-4.5"/><path d="M5 16v3.2h14V16"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3.5 13.7 9l5.5 1.7-5.5 1.7L12 18l-1.7-5.6L4.8 10.7 10.3 9Z"/><path d="M18.5 16.5 19.2 19l2.5.7-2.5.7-.7 2.5-.7-2.5-2.5-.7 2.5-.7Z"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4.2" cy="6" r="1.2"/><circle cx="4.2" cy="12" r="1.2"/><circle cx="4.2" cy="18" r="1.2"/></symbol>
 </svg>
 
 <a class="skip" href="#main">Skip to content</a>
-
-<!-- Decorative parallax layers -->
-<div class="orb orb-a" aria-hidden="true" data-parallax style="--speed:-0.08"></div>
-<div class="orb orb-b" aria-hidden="true" data-parallax style="--speed:-0.16"></div>
-<div class="orb orb-c" aria-hidden="true" data-parallax style="--speed:0.06"></div>
 
 <header class="site-head" id="site-head">
   <div class="head-inner">
@@ -79,8 +91,8 @@
       <span>MUZIC</span>
     </a>
     <nav class="nav" aria-label="Main">
-      <a href="#/" data-nav="home" aria-current="page">Home</a>
       <a href="#/player" data-nav="player">Player</a>
+      <a href="#/podcast" data-nav="podcast">Podcasts</a>
       <a href="#/radio" data-nav="radio">Radio</a>
       <a href="#/privacy" data-nav="privacy">Privacy</a>
     </nav>
@@ -110,6 +122,14 @@
       <path d="M9 18.2V6.3l9-1.7v11.6"/>
       <circle cx="6.7" cy="18.3" r="2.3"/>
       <circle cx="15.7" cy="16.4" r="2.3"/>
+    </svg>
+  </a>
+  <a class="bottom-nav-btn" href="#/podcast" data-nav="podcast" aria-label="Podcasts" title="Podcasts">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M4.8 13.4a7.2 7.2 0 0 1 14.4 0"/>
+      <rect x="3.2" y="12.6" width="3.8" height="7.4" rx="1.5"/>
+      <rect x="17" y="12.6" width="3.8" height="7.4" rx="1.5"/>
+      <path d="M12 14.6v5.6"/><circle cx="12" cy="13.4" r="1.2"/>
     </svg>
   </a>
   <a class="bottom-nav-btn" href="#/radio" data-nav="radio" aria-label="Live radio" title="Live radio">
@@ -144,126 +164,121 @@
   <div class="site-view view-home" data-view-panel="home">
 
     <section class="hero" id="top">
-      <div class="wrap hero-inner" data-parallax style="--speed:0.10">
-        <div class="hero-copy">
-          <p class="eyebrow">Android · Offline · Private</p>
-          <h1>MUZIC</h1>
-          <p class="tagline">Your music. <span class="grad">Your way.</span></p>
-          <p class="hero-desc">A fast, private player for the songs already on your phone.</p>
-
-          <div class="hero-actions">
-            <!-- The store page does not exist until the first release. Once it is
-                 live, replace this span with:
-                 <a class="btn-store" href="https://play.google.com/store/apps/details?id=com.muzic.player">...<span>Download</span></a> -->
-            <span class="btn-store btn-soon" aria-disabled="true">
-              <svg class="store-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                <path d="M3.609 1.814 13.793 12 3.609 22.186a1 1 0 0 1-.61-.92V2.734a1 1 0 0 1 .61-.92Z" opacity=".8"/>
-                <path d="M16.79 9.02 6.05 2.8l8.49 8.5 2.25-2.28Z" opacity=".9"/>
-                <path d="M16.79 14.98 6.05 21.2l8.49-8.5 2.25 2.28Z" opacity=".86"/>
-                <path d="m20.16 10.81-2.03-1.16-2.38 2.35 2.38 2.35 2.03-1.16c.98-.56.98-1.82 0-2.38Z"/>
-              </svg>
-              <span>Coming soon on Google Play</span>
-            </span>
-            <a class="btn-store btn-store-ghost" href="#/player">
-              <span>Open web player</span>
-              <span aria-hidden="true">→</span>
-            </a>
-            <a class="btn-store btn-store-ghost" href="#/radio">
-              <span>Live radio</span>
-              <span aria-hidden="true">→</span>
-            </a>
-          </div>
+      <!-- Sticky copy. The phone scrolls up and over it, so the headline is
+           wiped out by the product shot exactly like the reference page. -->
+      <div class="col hero-copy">
+        <h1>MUZIC<span class="hero-tag">Your music, offline.</span></h1>
+        <p class="hero-sub">A fast, private player for the songs already on your phone.
+           No account. No ads. No signal required.</p>
+        <div class="hero-actions">
+          <!-- When the Play listing goes live, swap this span for:
+               <a class="store-badge" href="https://play.google.com/store/apps/details?id=com.muzic.player">…</a> -->
+          <span class="store-badge" aria-disabled="true">
+            <svg class="store-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M3.609 1.814 13.793 12 3.609 22.186a1 1 0 0 1-.61-.92V2.734a1 1 0 0 1 .61-.92Z" opacity=".8"/>
+              <path d="M16.79 9.02 6.05 2.8l8.49 8.5 2.25-2.28Z" opacity=".9"/>
+              <path d="M16.79 14.98 6.05 21.2l8.49-8.5 2.25 2.28Z" opacity=".86"/>
+              <path d="m20.16 10.81-2.03-1.16-2.38 2.35 2.38 2.35 2.03-1.16c.98-.56.98-1.82 0-2.38Z"/>
+            </svg>
+            <span>Coming soon on Google Play</span>
+          </span>
         </div>
+      </div>
 
-        <!-- Zune-era Metro mosaic: decorative, pure CSS. -->
-        <div class="hero-mosaic" aria-hidden="true">
-          <div class="mosaic-glow"></div>
-          <div class="mosaic-grid">
-            <span class="mosaic-tile mosaic-large">
-              <span class="mosaic-vinyl"></span>
-              <span class="mosaic-copy"><b>Midnight Drive</b><i>Now playing</i></span>
-            </span>
-            <span class="mosaic-tile mosaic-wide mosaic-accent">
-              <b>Offline</b><i>No account, no ads</i>
-            </span>
-            <span class="mosaic-tile mosaic-small mosaic-eq">
-              <span class="mosaic-bars"><i></i><i></i><i></i><i></i><i></i></span>
-              <b>EQ</b><i>10 band</i>
-            </span>
-            <span class="mosaic-tile mosaic-small mosaic-blue">
-              <b>Lyrics</b><i>In sync</i>
-            </span>
+      <div class="hero-shot">
+        <div class="phone">
+          <div class="phone-screen">
+            <!-- Decorative stand-in until a real capture lands at
+                 assets/hero/now-playing.png. The image, once present, covers it. -->
+            <div class="phone-art" aria-hidden="true">
+              <span class="pa-glow"></span>
+              <span class="pa-disc"></span>
+              <span class="pa-copy"><b>Midnight Drive</b><i>Now playing</i></span>
+              <span class="pa-bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+            </div>
+            <img class="phone-shot" src="assets/hero/now-playing.png"
+                 alt="MUZIC Now Playing screen" width="1080" height="2400">
           </div>
-          <p class="mosaic-caption">Metro tiles · Material 3 colour</p>
         </div>
       </div>
     </section>
 
-    <div class="ticker" aria-hidden="true">
-      <div class="ticker-track">
-        <span>Equalizer <b>/</b> Lyrics <b>/</b> Widgets <b>/</b> Internet radio <b>/</b> Themes <b>/</b> Smart playlists <b>/</b> Listening stats <b>/</b> Backups <b>/</b></span>
-        <span>Equalizer <b>/</b> Lyrics <b>/</b> Widgets <b>/</b> Internet radio <b>/</b> Themes <b>/</b> Smart playlists <b>/</b> Listening stats <b>/</b> Backups <b>/</b></span>
-      </div>
-    </div>
-
-    <section class="section" id="features">
-      <div class="wrap">
-        <div class="section-head" data-reveal>
-          <div>
-            <p class="kicker">Features</p>
-            <h2>Everything a player<br>should be.</h2>
+    <section class="features" id="features">
+      <article class="feature">
+        <div class="feature-media">
+          <div class="media-fallback">
+            <div class="art art-eq" aria-hidden="true">
+              <span class="eq-bars">
+                <i></i><i></i><i></i>
+                <i></i><i></i><i></i>
+                <i></i><i></i><i></i>
+                <i></i>
+              </span>
+              <svg class="eq-curve" viewBox="0 0 100 60" preserveAspectRatio="none" aria-hidden="true">
+                <defs>
+                  <linearGradient id="eqStroke" x1="0" y1="0" x2="1" y2="0">
+                    <stop offset="0" stop-color="#34e3ab"/>
+                    <stop offset=".55" stop-color="#2fd0e0"/>
+                    <stop offset="1" stop-color="#4aa8ff"/>
+                  </linearGradient>
+                  <linearGradient id="eqFill" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0" stop-color="#34e3ab" stop-opacity=".3"/>
+                    <stop offset="1" stop-color="#34e3ab" stop-opacity="0"/>
+                  </linearGradient>
+                </defs>
+                <path d="M0 38 C8 38 10 24 17 22 C24 20 26 40 33 42 C40 44 43 26 50 24 C57 22 60 34 67 33 C74 32 78 18 84 17 C90 16 94 30 100 28 L100 60 L0 60 Z" fill="url(#eqFill)"/>
+                <path d="M0 38 C8 38 10 24 17 22 C24 20 26 40 33 42 C40 44 43 26 50 24 C57 22 60 34 67 33 C74 32 78 18 84 17 C90 16 94 30 100 28" fill="none" stroke="url(#eqStroke)" stroke-width=".55" stroke-linecap="round"/>
+              </svg>
+            </div>
+            <img class="media-poster" src="assets/features/eq-poster.webp" alt="">
           </div>
-          <p class="lede">No feeds. No subscription. Just the music you already own, handled properly —
-             with a 7-day free trial and an optional one-time unlock.</p>
+          <video muted loop playsinline preload="none" aria-label="Dragging equalizer bands and the response curve bending"><source src="assets/features/eq.mp4" type="video/mp4"></video>
         </div>
-
-        <div class="grid">
-          <article class="cell" data-reveal>
-            <span class="num">01</span>
-            <h3>Offline first</h3>
-            <p>Plays the files already on your phone. No sign-in, no connection, no waiting for a
-               library to sync somewhere else.</p>
-          </article>
-
-          <article class="cell" data-reveal data-delay="1">
-            <span class="num">02</span>
-            <h3>Built to look good</h3>
-            <p>Material 3 with colours pulled from your album art — plus vinyl, cassette and
-               cover-flow Now Playing looks.</p>
-          </article>
-
-          <article class="cell" data-reveal data-delay="2">
-            <span class="num">03</span>
-            <h3>Real audio controls</h3>
-            <p>A ten-band equalizer with presets, bass boost, virtualizer and your own saved curves.
-               Not a toggle pretending to be one.</p>
-          </article>
-
-          <article class="cell" data-reveal data-delay="3">
-            <span class="num">04</span>
-            <h3>Lyrics that follow</h3>
-            <p>Embedded tags, local .lrc files or online lyrics, scrolling in time with the song.</p>
-          </article>
-
-          <article class="cell" data-reveal>
-            <span class="num">05</span>
-            <h3>The small things</h3>
-            <p>Home-screen widget, sleep timer, smart playlists, listening stats and backup that
-               actually restores.</p>
-          </article>
-
-          <article class="cell" data-reveal data-delay="1">
-            <span class="num">06</span>
-            <h3>Optional, honestly</h3>
-            <p>Radio starts only when you choose a station. Charts and artist images load on Home
-               when you are online. Your audio files stay on the phone — only a small HTTPS time check
-               with Google remains, to keep the trial clock accurate.</p>
-          </article>
+        <div class="feature-text">
+          <h3>Ten-band equalizer.</h3>
+          <p class="feature-lede">A real ten-band equalizer with presets, bass boost and your own saved curves.</p>
+          <p class="feature-detail">Drag a band and the response curve bends with it. Simple radial mode for three knobs, advanced mode for everything else.</p>
         </div>
+      </article>
 
-        <p class="lede feature-note">Equalizer, lyrics, widgets, themes and radio are included in the
-           optional one-time unlock after the 7-day trial. Local playback stays free.</p>
-      </div>
+      <article class="feature">
+        <div class="feature-media">
+          <div class="media-fallback">
+            <div class="art art-vinyl" aria-hidden="true">
+              <span class="vi-glow"></span>
+              <span class="vi-disc"><span class="vi-label"></span></span>
+            </div>
+            <img class="media-poster" src="assets/features/player-poster.webp" alt="">
+          </div>
+          <video muted loop playsinline preload="none" aria-label="Now Playing vinyl record spinning with the tone arm tracking"><source src="assets/features/player.mp4" type="video/mp4"></video>
+        </div>
+        <div class="feature-text">
+          <h3>Vinyl, cassette, DVD.</h3>
+          <p class="feature-lede">Vinyl, cassette and DVD player looks, colours pulled from the album art.</p>
+          <p class="feature-detail">The record spins, the tone arm tracks, the cassette reels turn. Or keep it simple with the cover carousel.</p>
+        </div>
+      </article>
+
+      <article class="feature">
+        <div class="feature-media">
+          <div class="media-fallback">
+            <div class="art art-lyrics" aria-hidden="true">
+              <span class="ly-line"></span>
+              <span class="ly-line"></span>
+              <span class="ly-line is-active"></span>
+              <span class="ly-line"></span>
+              <span class="ly-line"></span>
+            </div>
+            <img class="media-poster" src="assets/features/lyrics-poster.webp" alt="">
+          </div>
+          <video muted loop playsinline preload="none" aria-label="Synced lyrics scrolling line by line"><source src="assets/features/lyrics.mp4" type="video/mp4"></video>
+        </div>
+        <div class="feature-text">
+          <h3>Lyrics that keep time.</h3>
+          <p class="feature-lede">Embedded tags, local .lrc files or online lyrics, scrolling with the song.</p>
+          <p class="feature-detail">The active line is held in place and glows. Tap any line to jump to that moment.</p>
+        </div>
+      </article>
     </section>
 
     <section class="band" data-reveal>
@@ -286,6 +301,10 @@
        ====================================================================== -->
   <div class="site-view player-main" data-view-panel="player" hidden>
     <h1 class="sr-only">MUZIC web player</h1>
+
+    <!-- The hero only reserves the first viewport; the player stage itself is
+         pinned and morphs into a compact coverflow header as the page scrolls. -->
+    <div class="player-hero" aria-hidden="true"></div>
 
     <section class="player-stage" aria-label="Web player">
 
@@ -334,7 +353,7 @@
         <section class="empty-state" id="empty-state" aria-labelledby="empty-title">
           <span class="empty-glyph" aria-hidden="true">♪</span>
           <h2 id="empty-title">Your library is empty</h2>
-          <p>Add files or a folder from the buttons on the right. Folders are linked in place, never copied.</p>
+          <p>Add files or a folder from the buttons on the left. Folders are linked in place, never copied.</p>
           <p class="empty-note" id="empty-note" hidden>This browser can't remember folders between visits, so music added here lasts until the tab closes. Chrome, Edge and Opera keep it linked.</p>
           <p class="empty-status" id="empty-status" hidden aria-live="polite"></p>
         </section>
@@ -364,61 +383,79 @@
 
     </section>
 
+    <!-- Artists: a full-height shelf of book-spine cards. One spine opens at
+         a time; the rest stay narrow, and the strip scrolls sideways only
+         while the pointer is over it. -->
+    <section class="artist-section" id="artists" aria-labelledby="artists-title"
+             data-folder-title="Artists">
+      <h2 class="sr-only" id="artists-title">Artists</h2>
+      <div class="artist-list" id="artist-list" role="list"
+           aria-label="Artists. Scroll over the cards to browse, click a spine to open it."></div>
+    </section>
+
     <!-- Player page dock: a compact album-toned control surface anchored to
-         the bottom-left, matching the mobile player card. -->
+         the bottom-left, matching the mobile player card. It morphs down to
+         its transport buttons and the chevron flips while still floating. -->
     <section class="player-dock" id="player-dock" aria-label="Now playing">
-      <span class="dock-handle" aria-hidden="true"></span>
+      <button class="dock-toggle" id="dock-toggle" type="button"
+              aria-label="Collapse player details" aria-expanded="true"
+              aria-controls="dock-head dock-progress dock-grid"
+              title="Collapse player details">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+      </button>
 
-      <div class="dock-head">
-        <h2 class="dock-title" id="dock-title">Choose a track</h2>
-        <p class="dock-artist" id="dock-artist">Add music to begin</p>
-      </div>
-
-      <div class="dock-transport" aria-label="Playback controls">
-        <button class="player-key" id="dock-previous" type="button" aria-label="Previous track">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 5v14"/><path d="m18 6.5-9 5.5 9 5.5Z"/></svg>
-        </button>
-
-        <button class="player-key player-key-play" id="dock-play" type="button" aria-label="Play">
-          <svg class="icon-play" viewBox="0 0 24 24" aria-hidden="true"><path d="m8.2 5.4 10.4 6.6-10.4 6.6Z"/></svg>
-          <svg class="icon-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5v14M15.5 5v14"/></svg>
-        </button>
-
-        <button class="player-key" id="dock-next" type="button" aria-label="Next track">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.5 5v14"/><path d="m6 6.5 9 5.5-9 5.5Z"/></svg>
-        </button>
-      </div>
-
-      <div class="dock-progress">
-        <input class="seek" id="dock-seek" type="range" min="0" max="1000" value="0" step="1"
-               aria-label="Seek through the current track" disabled>
-        <div class="dock-time" aria-hidden="true">
-          <span id="dock-current">0:00</span>
-          <span id="dock-total">0:00</span>
+      <div class="dock-body" id="dock-body">
+        <div class="dock-head" id="dock-head">
+          <h2 class="dock-title" id="dock-title">Choose a track</h2>
+          <button class="dock-artist" id="dock-artist" type="button" disabled>Add music to begin</button>
         </div>
-      </div>
 
-      <div class="dock-grid" aria-label="Playback options">
-        <button class="dock-btn dock-small dock-shuffle" id="dock-shuffle" type="button"
-                aria-label="Shuffle off" aria-pressed="false" title="Shuffle">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3.2c4.4 0 5.2 10 9.6 10H20"/><path d="m17.4 14.4 2.6 2.6-2.6 2.6"/><path d="M4 17h3.2c1.5 0 2.6-1.2 3.6-2.7"/><path d="M13.2 9.7C14.2 8.2 15.3 7 16.8 7H20"/><path d="m17.4 4.4 2.6 2.6-2.6 2.6"/></svg>
-        </button>
+        <div class="dock-transport" aria-label="Playback controls">
+          <button class="player-key" id="dock-previous" type="button" aria-label="Previous track">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 5v14"/><path d="m18 6.5-9 5.5 9 5.5Z"/></svg>
+          </button>
 
-        <button class="dock-btn dock-small dock-repeat" id="dock-repeat" type="button"
-                aria-label="Repeat off" aria-pressed="false" title="Repeat">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 4.5h1.5A2.5 2.5 0 0 1 21 7v3a2.5 2.5 0 0 1-2.5 2.5H4"/><path d="m7 9-3 3 3 3"/><path d="M7 20.5H5.5A2.5 2.5 0 0 1 3 18v-3a2.5 2.5 0 0 1 2.5-2.5H20"/><path d="m17 16 3-3-3-3"/></svg>
-          <span class="repeat-one" aria-hidden="true">1</span>
-        </button>
+          <button class="player-key player-key-play" id="dock-play" type="button" aria-label="Play">
+            <svg class="icon-play" viewBox="0 0 24 24" aria-hidden="true"><path d="m8.2 5.4 10.4 6.6-10.4 6.6Z"/></svg>
+            <svg class="icon-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5v14M15.5 5v14"/></svg>
+          </button>
 
-        <button class="dock-btn dock-small dock-like" id="dock-like" type="button"
-                aria-label="Like this track" aria-pressed="false" title="Like">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.4 8.6c0 4.6-8.4 10-8.4 10s-8.4-5.4-8.4-10A4.4 4.4 0 0 1 12 6.1a4.4 4.4 0 0 1 8.4 2.5Z"/></svg>
-        </button>
+          <button class="player-key" id="dock-next" type="button" aria-label="Next track">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.5 5v14"/><path d="m6 6.5 9 5.5-9 5.5Z"/></svg>
+          </button>
+        </div>
 
-        <button class="dock-btn dock-locate" id="dock-locate" type="button"
-                aria-label="Show the now playing album in the coverflow" title="Show in coverflow">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7.4"/><circle cx="12" cy="12" r="2.4"/><path d="M12 2.4v3M12 18.6v3M2.4 12h3M18.6 12h3"/></svg>
-        </button>
+        <div class="dock-progress" id="dock-progress">
+          <input class="seek" id="dock-seek" type="range" min="0" max="1000" value="0" step="1"
+                 aria-label="Seek through the current track" disabled>
+          <div class="dock-time" aria-hidden="true">
+            <span id="dock-current">0:00</span>
+            <span id="dock-total">0:00</span>
+          </div>
+        </div>
+
+        <div class="dock-grid" id="dock-grid" aria-label="Playback options">
+          <button class="dock-btn dock-small dock-shuffle" id="dock-shuffle" type="button"
+                  aria-label="Shuffle off" aria-pressed="false" title="Shuffle">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3.2c4.4 0 5.2 10 9.6 10H20"/><path d="m17.4 14.4 2.6 2.6-2.6 2.6"/><path d="M4 17h3.2c1.5 0 2.6-1.2 3.6-2.7"/><path d="M13.2 9.7C14.2 8.2 15.3 7 16.8 7H20"/><path d="m17.4 4.4 2.6 2.6-2.6 2.6"/></svg>
+          </button>
+
+          <button class="dock-btn dock-small dock-repeat" id="dock-repeat" type="button"
+                  aria-label="Repeat off" aria-pressed="false" title="Repeat">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 4.5h1.5A2.5 2.5 0 0 1 21 7v3a2.5 2.5 0 0 1-2.5 2.5H4"/><path d="m7 9-3 3 3 3"/><path d="M7 20.5H5.5A2.5 2.5 0 0 1 3 18v-3a2.5 2.5 0 0 1 2.5-2.5H20"/><path d="m17 16 3-3-3-3"/></svg>
+            <span class="repeat-one" aria-hidden="true">1</span>
+          </button>
+
+          <button class="dock-btn dock-small dock-like" id="dock-like" type="button"
+                  aria-label="Like this track" aria-pressed="false" title="Like">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.4 8.6c0 4.6-8.4 10-8.4 10s-8.4-5.4-8.4-10A4.4 4.4 0 0 1 12 6.1a4.4 4.4 0 0 1 8.4 2.5Z"/></svg>
+          </button>
+
+          <button class="dock-btn dock-locate" id="dock-locate" type="button"
+                  aria-label="Show the now playing album in the coverflow" title="Show in coverflow">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7.4"/><circle cx="12" cy="12" r="2.4"/><path d="M12 2.4v3M12 18.6v3M2.4 12h3M18.6 12h3"/></svg>
+          </button>
+        </div>
       </div>
     </section>
 
@@ -435,36 +472,28 @@
         <div id="radio-globe" class="radio-globe" role="region"
              aria-label="An interactive globe of live radio stations. Drag to explore, scroll to zoom, and click a station dot to tune in. The station browser lists every station for keyboard access."></div>
 
-        <header class="radio-topbar" aria-label="Live radio controls">
-          <div class="radio-brand">
-            <span class="radio-brand-dot" aria-hidden="true"></span>
-            <span class="radio-brand-name">MUZIC</span>
-            <span class="radio-brand-tag">LIVE RADIO</span>
-          </div>
-
-          <div class="radio-topsearch" role="search">
-            <svg class="icon radio-topsearch-icon" aria-hidden="true"><use href="#i-search"/></svg>
-            <input id="radio-search" type="search" placeholder="Search stations, cities, genres"
-                   autocomplete="off" spellcheck="false" aria-label="Search radio stations">
-            <button class="radio-search-clear" id="radio-search-clear" type="button" aria-label="Clear search">
-              <svg class="icon" aria-hidden="true"><use href="#i-close"/></svg>
+        <div class="radio-map-controls" role="group" aria-label="Map and station controls">
+          <div class="radio-search-slot" id="radio-search-slot">
+            <div class="radio-search-field" id="radio-search-field" role="search" aria-hidden="true" inert>
+              <svg class="icon radio-search-icon" aria-hidden="true"><use href="#i-search"/></svg>
+              <input id="radio-search" type="search" placeholder="Search stations, cities, genres"
+                     autocomplete="off" spellcheck="false" aria-label="Search radio stations">
+              <button class="radio-search-close" id="radio-search-close" type="button" aria-label="Close search" title="Close search">
+                <svg class="icon" aria-hidden="true"><use href="#i-close"/></svg>
+              </button>
+            </div>
+            <button class="radio-map-btn" id="radio-search-toggle" type="button"
+                    aria-label="Search stations" title="Search stations"
+                    aria-expanded="false" aria-controls="radio-search-field">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-search"/></svg>
             </button>
           </div>
 
-          <div class="radio-topbar-actions">
-            <button class="radio-glass-btn" id="radio-surprise" type="button" aria-label="Surprise me, play a random station" title="Surprise me">
-              <svg class="icon" aria-hidden="true"><use href="#i-radio"/></svg>
-              <span class="radio-btn-label">Surprise</span>
-            </button>
-            <button class="radio-glass-btn" id="radio-browse" type="button"
-                    aria-label="Browse stations" aria-expanded="false" aria-controls="radio-drawer">
-              <svg class="icon" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
-              <span class="radio-btn-label">Browse</span>
-            </button>
-          </div>
-        </header>
+          <button class="radio-map-btn" id="radio-surprise" type="button"
+                  aria-label="Surprise me, play a random station" title="Surprise me">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-radio"/></svg>
+          </button>
 
-        <div class="radio-map-controls" role="group" aria-label="Map controls">
           <button class="radio-map-btn" id="radio-zoom-in" type="button" aria-label="Zoom in" title="Zoom in">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
           </button>
@@ -479,8 +508,6 @@
           </button>
         </div>
 
-        <p class="radio-idle-hint" id="radio-idle-hint">Click a dot to tune in</p>
-
         <div class="radio-map-meta">
           <span class="radio-map-count" id="radio-map-count">Live radio directory</span>
           <span class="radio-map-credit">&copy; OpenStreetMap contributors &copy; CARTO &middot; Stations by
@@ -488,8 +515,8 @@
           </span>
         </div>
 
-        <aside class="radio-drawer" id="radio-drawer" aria-label="Station browser" aria-hidden="true" inert>
-          <div class="radio-drawer-head">
+        <aside class="radio-panel" id="radio-panel" aria-label="Station browser">
+          <div class="radio-panel-head">
             <div class="radio-tabs" role="tablist" aria-label="Radio sections">
               <button class="radio-tab is-active" id="radio-tab-discover" type="button" role="tab"
                       aria-controls="radio-panel-discover" aria-selected="true" data-radio-tab="discover">Discover</button>
@@ -498,42 +525,401 @@
               <button class="radio-tab" id="radio-tab-search" type="button" role="tab"
                       aria-controls="radio-panel-search" aria-selected="false" tabindex="-1" data-radio-tab="search">Search</button>
             </div>
-            <button class="radio-drawer-close" id="radio-drawer-close" type="button" aria-label="Close station browser">
-              <svg class="icon" aria-hidden="true"><use href="#i-close"/></svg>
+            <button class="radio-panel-toggle" id="radio-panel-toggle" type="button"
+                    aria-expanded="false" aria-controls="radio-panel-body"
+                    aria-label="Expand station browser" title="Expand station browser">
+              <svg class="icon radio-panel-chevron" aria-hidden="true"><use href="#i-chevron-up"/></svg>
             </button>
           </div>
 
-          <div class="radio-panels">
-            <div id="radio-panel-discover" role="tabpanel" aria-labelledby="radio-tab-discover" data-radio-panel="discover">
-              <div id="radio-discover"></div>
-            </div>
-
-            <div id="radio-panel-favourites" role="tabpanel" aria-labelledby="radio-tab-favourites" data-radio-panel="favourites" hidden>
-              <div id="radio-favourites"></div>
-            </div>
-
-            <div id="radio-panel-search" role="tabpanel" aria-labelledby="radio-tab-search" data-radio-panel="search" hidden>
-              <div class="radio-search-tools">
-                <button class="radio-filter-btn" id="radio-filter-btn" type="button">
-                  <svg class="icon" aria-hidden="true"><use href="#i-filter"/></svg>
-                  Filters
-                </button>
-                <label class="radio-sort-field">
-                  <span class="sr-only">Sort stations</span>
-                  <select class="radio-select" id="radio-sort">
-                    <option value="popular">Popular</option>
-                    <option value="name">A–Z</option>
-                    <option value="votes">Votes</option>
-                  </select>
-                </label>
+          <div class="radio-panel-body" id="radio-panel-body" aria-hidden="true" inert>
+            <div class="radio-panels">
+              <div id="radio-panel-discover" role="tabpanel" aria-labelledby="radio-tab-discover" data-radio-panel="discover">
+                <div id="radio-discover"></div>
               </div>
-              <div class="radio-chips" id="radio-active-filters" hidden></div>
-              <div id="radio-results"></div>
+
+              <div id="radio-panel-favourites" role="tabpanel" aria-labelledby="radio-tab-favourites" data-radio-panel="favourites" hidden>
+                <div id="radio-favourites"></div>
+              </div>
+
+              <div id="radio-panel-search" role="tabpanel" aria-labelledby="radio-tab-search" data-radio-panel="search" hidden>
+                <div class="radio-search-tools">
+                  <button class="radio-filter-btn" id="radio-filter-btn" type="button">
+                    <svg class="icon" aria-hidden="true"><use href="#i-filter"/></svg>
+                    Filters
+                  </button>
+                  <label class="radio-sort-field">
+                    <span class="sr-only">Sort stations</span>
+                    <select class="radio-select" id="radio-sort">
+                      <option value="popular">Popular</option>
+                      <option value="name">A–Z</option>
+                      <option value="votes">Votes</option>
+                    </select>
+                  </label>
+                </div>
+                <div class="radio-chips" id="radio-active-filters" hidden></div>
+                <div id="radio-results"></div>
+              </div>
             </div>
           </div>
         </aside>
 
       </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================
+       Podcasts
+       ====================================================================== -->
+  <div class="site-view podcast-main" data-view-panel="podcast" hidden>
+    <h1 class="sr-only">MUZIC podcasts</h1>
+    <div class="pod-app" id="podcast-app" data-pod-tab="home">
+
+      <div class="pod-stage" id="podcast-stage">
+        <header class="pod-topbar">
+          <a class="pod-brand" href="#/" aria-label="MUZIC Podcasts home">
+            <img src="assets/app-icon.png" alt="" width="26" height="26">
+            <span class="pod-brand-name">MUZIC</span>
+            <span class="pod-brand-section">Podcasts</span>
+          </a>
+          <div class="pod-topbar-actions">
+            <span class="pod-source" id="podcast-source" title="Shows and episodes from Apple Podcasts. Audio streams from the publisher.">Apple Podcasts</span>
+            <button class="pod-icon-btn" id="podcast-top-search" type="button" aria-label="Search podcasts" title="Search podcasts">
+              <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+            </button>
+            <button class="pod-icon-btn" type="button" data-theme-toggle aria-label="Switch to light theme" title="Theme">
+              <svg class="ico ico-sun" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="12" r="4.1"/>
+                <path d="M12 2.6v2.2M12 19.2v2.2M4.4 4.4l1.6 1.6M18 18l1.6 1.6M2.6 12h2.2M19.2 12h2.2M4.4 19.6l1.6-1.6M18 6l1.6-1.6"/>
+              </svg>
+              <svg class="ico ico-moon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M20 14.2A8.2 8.2 0 0 1 9.8 4 8.4 8.4 0 1 0 20 14.2Z"/>
+              </svg>
+            </button>
+            <a class="pod-icon-btn" href="#/radio" aria-label="Live radio" title="Live radio">
+              <svg class="icon" aria-hidden="true"><use href="#i-radio"/></svg>
+            </a>
+          </div>
+        </header>
+
+        <div class="pod-home" id="podcast-home" tabindex="-1">
+          <section class="pod-hero pod-hero-skeleton" aria-label="Featured podcast">
+            <div class="pod-hero-copy">
+              <p class="pod-kicker">MUZIC Podcasts · Daily pick</p>
+              <h2 class="pod-hero-title">Listen to something worth your time.</h2>
+              <p class="pod-hero-desc">A player for the shows you follow, the episodes you save and the ones you have not found yet.</p>
+              <div class="pod-hero-actions">
+                <span class="pod-skeleton pod-skeleton-btn"></span>
+                <span class="pod-skeleton pod-skeleton-btn pod-skeleton-btn-ghost"></span>
+              </div>
+            </div>
+            <div class="pod-hero-art" aria-hidden="true">
+              <span class="pod-skeleton pod-skeleton-art"></span>
+            </div>
+          </section>
+          <section class="pod-section">
+            <div class="pod-section-head"><h3>New episodes</h3><span class="pod-skeleton pod-skeleton-line"></span></div>
+            <div class="pod-rail">
+              <span class="pod-skeleton pod-skeleton-card"></span>
+              <span class="pod-skeleton pod-skeleton-card"></span>
+              <span class="pod-skeleton pod-skeleton-card"></span>
+            </div>
+          </section>
+          <section class="pod-section">
+            <div class="pod-section-head"><h3>The MUZIC chart</h3></div>
+            <div class="pod-skeleton-list">
+              <span class="pod-skeleton pod-skeleton-row"></span>
+              <span class="pod-skeleton pod-skeleton-row"></span>
+              <span class="pod-skeleton pod-skeleton-row"></span>
+            </div>
+          </section>
+        </div>
+
+        <p class="pod-home-foot">
+          Shows and episodes come from Apple Podcasts. Audio is streamed by the publisher.
+          Follows, queue, likes and progress stay in this browser.
+        </p>
+      </div>
+
+      <section class="pod-sheet" id="podcast-sheet" aria-labelledby="podcast-sheet-title" hidden>
+        <div class="pod-sheet-grab" id="podcast-sheet-grab" aria-hidden="true"><span></span></div>
+        <div class="pod-sheet-top">
+          <div class="pod-sheet-tabs" role="tablist" aria-label="Podcast sections">
+            <button class="pod-sheet-tab pod-sheet-tab-home" type="button" role="tab"
+                    aria-selected="false" tabindex="-1" aria-controls="podcast-home" data-pod-tab="home">
+              <span class="pod-sheet-tab-kicker">Base</span>
+              <span class="pod-sheet-tab-label">Home</span>
+              <span class="pod-sheet-tab-code">HM</span>
+            </button>
+            <button class="pod-sheet-tab pod-sheet-tab-discover is-active" type="button" role="tab"
+                    aria-selected="true" aria-controls="podcast-panel-discover" data-pod-tab="discover">
+              <span class="pod-sheet-tab-kicker">The directory</span>
+              <span class="pod-sheet-tab-label">Discover</span>
+              <span class="pod-sheet-tab-code">DS</span>
+            </button>
+            <button class="pod-sheet-tab pod-sheet-tab-library" type="button" role="tab"
+                    aria-selected="false" tabindex="-1" aria-controls="podcast-panel-library" data-pod-tab="library">
+              <span class="pod-sheet-tab-kicker">Saved &amp; queued</span>
+              <span class="pod-sheet-tab-label">Library</span>
+              <span class="pod-sheet-tab-code">LB</span>
+            </button>
+          </div>
+          <div class="pod-sheet-tools">
+            <button class="pod-icon-btn" id="podcast-sheet-search" type="button" aria-label="Search podcasts" title="Search podcasts">
+              <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+            </button>
+            <button class="pod-icon-btn" id="podcast-sheet-close" type="button" aria-label="Close podcast browser" title="Close">
+              <svg class="icon" aria-hidden="true"><use href="#i-close"/></svg>
+            </button>
+          </div>
+        </div>
+        <header class="pod-sheet-head">
+          <div class="pod-sheet-heading">
+            <p class="pod-kicker" id="podcast-sheet-kicker">Browse the directory</p>
+            <h2 id="podcast-sheet-title" tabindex="-1">Discover</h2>
+          </div>
+        </header>
+
+        <div class="pod-sheet-body" id="podcast-sheet-body">
+          <div class="pod-panel" id="podcast-panel-discover" data-pod-panel="discover">
+            <form class="pod-search" id="podcast-search-form" role="search">
+              <svg class="icon pod-search-icon" aria-hidden="true"><use href="#i-search"/></svg>
+              <input id="podcast-search-input" type="search" placeholder="Search shows and episodes"
+                     autocomplete="off" spellcheck="false" aria-label="Search shows and episodes">
+              <button class="pod-search-clear" id="podcast-search-clear" type="button" aria-label="Clear search" title="Clear search" hidden>
+                <svg class="icon" aria-hidden="true"><use href="#i-close"/></svg>
+              </button>
+            </form>
+            <div class="pod-search-scope" role="group" aria-label="Where to search">
+              <button class="pod-scope is-active" type="button" data-pod-scope="directory" aria-pressed="true">
+                <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+                <span>Directory</span>
+              </button>
+              <button class="pod-scope" type="button" data-pod-scope="library" aria-pressed="false">
+                <svg class="icon" aria-hidden="true"><use href="#i-library"/></svg>
+                <span>My library</span>
+              </button>
+              <span class="pod-scope-note" id="podcast-scope-note">Requests go directly to Apple Podcasts</span>
+            </div>
+            <div class="pod-result-tabs" id="podcast-result-tabs" role="tablist" aria-label="Search result type" hidden>
+              <button class="pod-result-tab is-active" type="button" role="tab" aria-selected="true" data-pod-result="shows">Shows</button>
+              <button class="pod-result-tab" type="button" role="tab" aria-selected="false" tabindex="-1" data-pod-result="episodes">Episodes</button>
+            </div>
+            <div id="podcast-search-results"></div>
+            <p id="podcast-search-status" class="sr-only" role="status" aria-live="polite"></p>
+            <div id="podcast-discover">
+              <section class="pod-section">
+                <div class="pod-section-head"><h3>Browse by category</h3></div>
+                <div class="pod-category-grid" id="podcast-category-grid"></div>
+              </section>
+              <section class="pod-section">
+                <div class="pod-section-head"><h3>MUZIC picks</h3><span class="pod-section-note">A hand-kept shelf</span></div>
+                <div class="pod-rail" id="podcast-picks-rail"></div>
+              </section>
+              <section class="pod-section">
+                <div class="pod-section-head"><h3>Short listens</h3><span class="pod-section-note">Under 30 minutes</span></div>
+                <div class="pod-rail" id="podcast-short-rail"></div>
+              </section>
+              <section class="pod-section">
+                <div class="pod-section-head"><h3>Recently searched</h3></div>
+                <div class="pod-chips" id="podcast-recent-searches"></div>
+              </section>
+            </div>
+          </div>
+
+          <div class="pod-panel" id="podcast-panel-library" data-pod-panel="library" hidden>
+            <div class="pod-pivot-row" id="podcast-library-pivots" role="tablist" aria-label="Library sections">
+              <button class="pod-pivot is-active" type="button" role="tab" aria-selected="true" data-pod-library="subscriptions">Subscriptions</button>
+              <button class="pod-pivot" type="button" role="tab" aria-selected="false" tabindex="-1" data-pod-library="queue">Queue</button>
+              <button class="pod-pivot" type="button" role="tab" aria-selected="false" tabindex="-1" data-pod-library="playlists">Playlists</button>
+              <button class="pod-pivot" type="button" role="tab" aria-selected="false" tabindex="-1" data-pod-library="history">History</button>
+              <button class="pod-pivot" type="button" role="tab" aria-selected="false" tabindex="-1" data-pod-library="liked">Liked</button>
+              <button class="pod-pivot" type="button" role="tab" aria-selected="false" tabindex="-1" data-pod-library="settings">Settings</button>
+            </div>
+            <div id="podcast-library"></div>
+          </div>
+        </div>
+      </section>
+
+      <div class="pod-mini" id="podcast-mini" hidden>
+        <button class="pod-mini-open" id="podcast-mini-open" type="button" aria-label="Open the podcast player">
+          <span class="pod-mini-art">
+            <img id="podcast-mini-art" alt="" hidden referrerpolicy="no-referrer">
+            <span class="pod-cover-fallback" id="podcast-mini-initial" aria-hidden="true">P</span>
+          </span>
+          <span class="pod-mini-copy">
+            <strong id="podcast-mini-title">Choose an episode</strong>
+            <span id="podcast-mini-show">MUZIC Podcasts</span>
+          </span>
+        </button>
+        <span class="pod-mini-actions">
+          <button class="pod-mini-btn" id="podcast-mini-back" type="button" aria-label="Back 15 seconds" title="Back 15 seconds">
+            <svg class="icon" aria-hidden="true"><use href="#i-replay"/></svg>
+            <b>15</b>
+          </button>
+          <button class="pod-mini-btn pod-mini-toggle" id="podcast-mini-toggle" type="button" aria-label="Play episode">
+            <svg class="icon icon-play" aria-hidden="true"><use href="#i-play"/></svg>
+            <svg class="icon icon-pause" aria-hidden="true"><use href="#i-pause"/></svg>
+          </button>
+          <button class="pod-mini-btn" id="podcast-mini-forward" type="button" aria-label="Forward 30 seconds" title="Forward 30 seconds">
+            <svg class="icon" aria-hidden="true"><use href="#i-forward"/></svg>
+            <b>30</b>
+          </button>
+          <button class="pod-mini-btn pod-mini-close" id="podcast-mini-close" type="button" aria-label="Stop podcast playback" title="Stop">
+            <svg class="icon" aria-hidden="true"><use href="#i-close"/></svg>
+          </button>
+        </span>
+        <span class="pod-mini-progress" aria-hidden="true"><span id="podcast-mini-progress-bar"></span></span>
+      </div>
+
+      <nav class="pod-tabs" id="podcast-tabs" aria-label="Open a podcast folder">
+        <button class="pod-folder pod-folder-discover" type="button" aria-haspopup="dialog" aria-expanded="false"
+                aria-controls="podcast-panel-discover" data-pod-tab="discover">
+          <span class="pod-folder-label"><span class="pod-folder-kicker">The directory</span>Discover</span>
+          <span class="pod-folder-code">DS</span>
+        </button>
+        <button class="pod-folder pod-folder-library" type="button" aria-haspopup="dialog" aria-expanded="false"
+                aria-controls="podcast-panel-library" data-pod-tab="library">
+          <span class="pod-folder-label"><span class="pod-folder-kicker">Saved &amp; queued</span>Library</span>
+          <span class="pod-folder-code">LB</span>
+        </button>
+      </nav>
+
+      <section class="pod-overlay pod-show" id="podcast-show" hidden role="dialog" aria-modal="true" aria-labelledby="podcast-show-title">
+        <header class="pod-overlay-bar">
+          <button class="pod-icon-btn" id="podcast-show-back" type="button" aria-label="Back" title="Back">
+            <svg class="icon" aria-hidden="true"><use href="#i-arrow-left"/></svg>
+          </button>
+          <span class="pod-overlay-label">Podcast</span>
+          <button class="pod-icon-btn" id="podcast-show-close" type="button" aria-label="Close podcast" title="Close">
+            <svg class="icon" aria-hidden="true"><use href="#i-close"/></svg>
+          </button>
+        </header>
+        <div class="pod-overlay-scroll" id="podcast-show-body"></div>
+      </section>
+
+      <section class="pod-overlay pod-player" id="podcast-player" hidden role="dialog" aria-modal="true" aria-labelledby="podcast-player-title">
+        <div class="pod-player-bg" id="podcast-player-bg" aria-hidden="true"></div>
+        <header class="pod-overlay-bar pod-player-bar">
+          <button class="pod-icon-btn" id="podcast-player-close" type="button" aria-label="Close player" title="Close player">
+            <svg class="icon" aria-hidden="true"><use href="#i-arrow-down"/></svg>
+          </button>
+          <span class="pod-overlay-label">Now playing</span>
+          <button class="pod-icon-btn" id="podcast-player-queue" type="button" aria-label="Up next queue" title="Up next" aria-expanded="false" aria-controls="podcast-player-queue-panel">
+            <svg class="icon" aria-hidden="true"><use href="#i-queue"/></svg>
+          </button>
+        </header>
+
+        <div class="pod-player-scroll">
+          <div class="pod-player-art-wrap">
+            <img id="podcast-player-art" alt="" hidden referrerpolicy="no-referrer">
+            <div class="pod-cover-fallback" id="podcast-player-art-fallback" aria-hidden="true"><span>P</span></div>
+          </div>
+
+          <div class="pod-player-copy">
+            <p class="pod-kicker" id="podcast-player-show">MUZIC Podcasts</p>
+            <h2 id="podcast-player-title">Choose an episode</h2>
+            <p class="pod-player-meta" id="podcast-player-meta"></p>
+          </div>
+
+          <div class="pod-player-seek">
+            <input class="pod-player-range" id="podcast-player-progress" type="range" min="0" max="1000" step="1" value="0" aria-label="Episode progress">
+            <div class="pod-player-times">
+              <span id="podcast-player-current">0:00</span>
+              <span id="podcast-player-duration">0:00</span>
+            </div>
+          </div>
+
+          <div class="pod-player-controls">
+            <button class="pod-skip" id="podcast-player-back" type="button" aria-label="Back 15 seconds" title="Back 15 seconds">
+              <svg class="icon" aria-hidden="true"><use href="#i-replay"/></svg><b>15</b>
+            </button>
+            <button class="pod-icon-btn pod-transport" id="podcast-player-previous" type="button" aria-label="Previous episode" title="Previous">
+              <svg class="icon" aria-hidden="true"><use href="#i-previous"/></svg>
+            </button>
+            <button class="pod-player-toggle" id="podcast-player-toggle" type="button" aria-label="Play episode">
+              <svg class="icon icon-play" aria-hidden="true"><use href="#i-play"/></svg>
+              <svg class="icon icon-pause" aria-hidden="true"><use href="#i-pause"/></svg>
+            </button>
+            <button class="pod-icon-btn pod-transport" id="podcast-player-next" type="button" aria-label="Next episode" title="Next">
+              <svg class="icon" aria-hidden="true"><use href="#i-next"/></svg>
+            </button>
+            <button class="pod-skip" id="podcast-player-forward" type="button" aria-label="Forward 30 seconds" title="Forward 30 seconds">
+              <svg class="icon" aria-hidden="true"><use href="#i-forward"/></svg><b>30</b>
+            </button>
+          </div>
+
+          <div class="pod-player-actions">
+            <button class="pod-player-action" id="podcast-player-like" type="button" aria-pressed="false">
+              <svg class="icon" aria-hidden="true"><use href="#i-heart"/></svg><span>Like</span>
+            </button>
+            <button class="pod-player-action" id="podcast-player-rate" type="button" aria-haspopup="menu" aria-expanded="false">
+              <svg class="icon" aria-hidden="true"><use href="#i-speed"/></svg><span id="podcast-player-rate-label">1×</span>
+            </button>
+            <button class="pod-player-action" id="podcast-player-sleep" type="button" aria-haspopup="menu" aria-expanded="false">
+              <svg class="icon" aria-hidden="true"><use href="#i-timer"/></svg><span id="podcast-player-sleep-label">Sleep</span>
+            </button>
+            <button class="pod-player-action" id="podcast-player-share" type="button">
+              <svg class="icon" aria-hidden="true"><use href="#i-share"/></svg><span>Share</span>
+            </button>
+            <button class="pod-player-action" id="podcast-player-open-show" type="button">
+              <svg class="icon" aria-hidden="true"><use href="#i-info"/></svg><span>Show</span>
+            </button>
+          </div>
+
+          <div class="pod-player-volume" id="podcast-player-volume">
+            <button class="pod-icon-btn pod-player-volume-mute" id="podcast-player-mute" type="button"
+                    aria-label="Mute" aria-pressed="false">
+              <svg class="icon" aria-hidden="true"><use href="#i-volume"/></svg>
+            </button>
+            <input class="pod-player-volume-range" id="podcast-player-volume-range" type="range"
+                   min="0" max="100" step="1" value="90" aria-label="Podcast volume">
+            <output class="pod-player-volume-value" id="podcast-player-volume-value" for="podcast-player-volume-range">90%</output>
+          </div>
+
+          <section class="pod-player-next" id="podcast-player-next-up"></section>
+
+          <details class="pod-player-notes">
+            <summary>Episode notes</summary>
+            <div id="podcast-player-description"></div>
+          </details>
+
+          <p class="pod-note pod-player-note">Audio streams from the publisher. Progress and settings stay in this browser.</p>
+        </div>
+
+        <div class="pod-menu" id="podcast-player-menu" role="menu" hidden></div>
+
+        <div class="pod-player-queue" id="podcast-player-queue-panel" hidden aria-label="Up next queue">
+          <div class="pod-player-queue-head">
+            <div><p class="pod-kicker">Playing next</p><h3>Up next</h3></div>
+            <button class="pod-icon-btn" id="podcast-player-queue-close" type="button" aria-label="Close queue" title="Close queue">
+              <svg class="icon" aria-hidden="true"><use href="#i-close"/></svg>
+            </button>
+          </div>
+          <div class="pod-list" id="podcast-player-queue-list"></div>
+        </div>
+      </section>
+
+      <div class="pod-actions" id="podcast-actions" hidden>
+        <div class="pod-actions-backdrop" data-pod-actions-close></div>
+        <section class="pod-actions-sheet" role="dialog" aria-modal="true" aria-labelledby="podcast-actions-title">
+          <div class="pod-actions-grab" aria-hidden="true"><span></span></div>
+          <header class="pod-actions-head">
+            <span class="pod-actions-art" id="podcast-actions-art" aria-hidden="true"></span>
+            <div class="pod-actions-heading">
+              <p class="pod-kicker" id="podcast-actions-show">Podcast</p>
+              <h2 id="podcast-actions-title">Episode</h2>
+              <p class="pod-actions-meta" id="podcast-actions-meta"></p>
+            </div>
+            <button class="pod-icon-btn" id="podcast-actions-close" type="button" aria-label="Close episode actions" title="Close">
+              <svg class="icon" aria-hidden="true"><use href="#i-close"/></svg>
+            </button>
+          </header>
+          <div class="pod-actions-list" id="podcast-actions-list"></div>
+        </section>
+      </div>
+
+      <div class="pod-toasts" id="podcast-toasts" role="status" aria-live="polite" aria-atomic="false"></div>
     </div>
   </div>
 
@@ -617,11 +1003,14 @@
           to create. If you have Android's system backup enabled, the operating system may include some
           app data in your Google backup according to your device settings; that backup is controlled by
           Android, not by MUZIC.</p>
-          <p>The web player on this website is local-only: it reads the audio files you pick in the browser
-          and stores its library index, cover thumbnails and theme choice in your browser's storage on
-          your device. Nothing is uploaded. The website's live radio page keeps your favourite stations,
-          recently played stations and the current theme in your browser's local storage as well. It
-          keeps no listening history on any server.</p>
+          <p>The web player on this website keeps your music local: it reads the audio files you pick in
+          the browser and stores its library index, cover thumbnails and theme choice in your browser's
+          storage on your device. Nothing is uploaded. When you show or select an artist card, the
+          player may ask Wikipedia for that artist's short public biography; the artist name is the only
+          information in that request, and local audio, library data and listening history are never
+          sent. The website's live radio page keeps your favourite stations, recently played stations and
+          the current theme in your browser's local storage as well. It keeps no listening history on any
+          server.</p>
         </section>
 
         <section id="permissions">
@@ -696,6 +1085,8 @@
               <tr><td>Wikimedia / Wikidata</td><td>Artist images and background information</td></tr>
               <tr><td>Radio Browser</td><td>Internet radio station directory and audio streams (app and website)</td></tr>
               <tr><td>Station stream &amp; logo hosts</td><td>Live audio and station artwork served directly by the stations you choose on the website</td></tr>
+              <tr><td>Apple Podcasts</td><td>Podcast show and episode search, artwork and show notes on the website</td></tr>
+              <tr><td>Podcast publishers &amp; CDNs</td><td>Episode audio and artwork streamed directly from the publisher you choose to play</td></tr>
               <tr><td>CARTO basemaps / OpenStreetMap</td><td>Vector street-map tiles, labels and artwork for the app and website radio globes</td></tr>
             </table>
           </div>
@@ -711,6 +1102,20 @@
           by a MUZIC server; we do not proxy or log them. The map library itself is served from this site.
           The page defaults to HTTPS-only streams because browsers block unencrypted audio on a secure
           website. Some station streams remain unencrypted or unavailable in your region.</p>
+          <p>On the website's podcast page, your browser contacts Apple's public Podcasts search API
+          directly to look up shows and episodes. Artwork is loaded from Apple's image hosts and episode
+          audio is streamed from the publisher or its delivery chain when you press play. Some publishers
+          use ad/analytics redirect hosts such as Podtrac, Spotify/Megaphone and Acast; those hosts see
+          your IP address and normal request metadata, but MUZIC adds no identifiers or local data.
+          Apple and those hosts see your IP address and normal request metadata. Follows, playlists,
+          the queue, likes, history, progress, recent searches and playback settings are kept in this
+          browser's local storage under the <code>muzic-podcast:v1:</code> prefix; they are not uploaded.
+          Normalised directory responses are cached under <code>muzic-podcast-api:v1:</code> for one hour
+          (search) or six hours (episode lookups); the service worker does not cache podcast API
+          responses or episode audio. Search inside <em>My library</em> stays on this device. Settings can
+          clear the directory cache, searches, history or all podcast data. Importing an OPML file reads
+          it locally and sends up to 12 show titles to Apple Podcasts to look up those shows; the file
+          itself is never uploaded.</p>
           <p>MUZIC also makes a small HTTPS request to Google
           (<code>google.com/generate_204</code>) to read the current time for the trial clock. It sends no
           library, account or payment data. Like any internet request, Google sees your IP address. Google
@@ -910,11 +1315,12 @@
 
         <section id="terms-third-parties">
           <h2><span class="n">06</span>Third-party services and radio</h2>
-          <p>Online features use third-party services: Deezer, Apple iTunes, MusicBrainz and Cover Art
-          Archive, LRCLIB, NetEase, Wikipedia/Wikidata/Wikimedia, Radio Browser, CARTO, and Google for
-          the trial time check. Their own terms and privacy policies apply. Radio stations are run by
-          third parties; we do not control their content, availability or security, and some streams may
-          use plain HTTP. Charts, lyrics and metadata may be inaccurate or unavailable.</p>
+          <p>Online features use third-party services: Deezer, Apple iTunes and Apple Podcasts,
+          MusicBrainz and Cover Art Archive, LRCLIB, NetEase, Wikipedia/Wikidata/Wikimedia, Radio
+          Browser, CARTO, podcast publishers and their CDNs, and Google for the trial time check. Their
+          own terms and privacy policies apply. Radio stations and podcasts are run by third parties; we
+          do not control their content, availability or security, and some radio streams may use plain
+          HTTP. Charts, lyrics, show notes, audio and metadata may be inaccurate or unavailable.</p>
         </section>
 
         <section id="terms-acceptable">
@@ -990,6 +1396,7 @@
     <nav aria-label="Footer">
       <a href="#/">Home</a>
       <a href="#/player">Web player</a>
+      <a href="#/podcast">Podcasts</a>
       <a href="#/radio">Live radio</a>
       <a href="#/privacy">Privacy policy</a>
       <a href="#/terms">Terms of service</a>
@@ -1023,39 +1430,75 @@
   <span class="mini-progress" aria-hidden="true"><span id="mini-fill"></span></span>
 </div>
 
-<!-- Live radio transport: stays above the page switcher and follows you
-     across the home, player and privacy views while a stream is selected. -->
-<div class="radio-player" id="radio-player" hidden>
-  <button class="radio-player-open" id="radio-player-open" type="button">
-    <span class="radio-player-art" id="radio-player-art"></span>
-    <span class="radio-player-copy">
-      <strong id="radio-player-title">Live radio</strong>
-      <span id="radio-player-sub" aria-live="polite">Tap a dot or browse the list</span>
-    </span>
-  </button>
-  <span class="radio-player-spinner" id="radio-player-spinner" aria-hidden="true" hidden></span>
-  <span class="radio-player-controls" id="radio-player-controls">
-    <button class="radio-icon-btn" type="button" data-radio-action="previous" aria-label="Previous station" title="Previous station">
-      <svg class="icon" aria-hidden="true"><use href="#i-previous"/></svg>
+<!-- Live radio dock: a compact album-toned control surface that stays above
+     the page switcher and follows you across the home, player and privacy
+     views while a stream is selected. -->
+<div class="radio-player" id="radio-player" hidden aria-label="Live radio player">
+  <span class="radio-dock-handle" aria-hidden="true"></span>
+
+  <div class="radio-dock-head">
+    <button class="radio-player-open" id="radio-player-open" type="button">
+      <span class="radio-player-art" id="radio-player-art"></span>
+      <span class="radio-player-copy">
+        <strong id="radio-player-title">Live radio</strong>
+        <span id="radio-player-sub" aria-live="polite">Pick a station on the globe</span>
+      </span>
     </button>
-    <button class="radio-icon-btn" type="button" data-radio-action="toggle" aria-label="Play live radio" title="Play live radio">
-      <svg class="icon icon--fill" aria-hidden="true"><use href="#i-play"/></svg>
-    </button>
-    <button class="radio-icon-btn" type="button" data-radio-action="stop" aria-label="Stop radio" title="Stop radio">
-      <svg class="icon" aria-hidden="true"><use href="#i-stop"/></svg>
-    </button>
-    <button class="radio-icon-btn" type="button" data-radio-action="next" aria-label="Next station" title="Next station">
-      <svg class="icon" aria-hidden="true"><use href="#i-next"/></svg>
-    </button>
-    <button class="radio-icon-btn" type="button" data-radio-action="volume" id="radio-volume-toggle"
-            aria-label="Volume, 85 percent" title="Volume" aria-haspopup="dialog"
-            aria-expanded="false" aria-controls="radio-volume-popover">
-      <svg class="icon" aria-hidden="true"><use href="#i-volume"/></svg>
-    </button>
-    <button class="radio-icon-btn" type="button" data-radio-action="timer" aria-label="Sleep timer off" title="Sleep timer">
-      <svg class="icon" aria-hidden="true"><use href="#i-timer"/></svg>
-    </button>
-  </span>
+
+    <div class="radio-dock-now">
+      <span class="radio-player-spinner" id="radio-player-spinner" aria-hidden="true" hidden></span>
+      <span class="radio-dock-meta" id="radio-dock-meta" hidden>
+        <span class="radio-dock-meta-label">
+          <svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg>
+          <span id="radio-dock-meta-label">Local time</span>
+        </span>
+        <strong class="radio-dock-meta-value" id="radio-dock-meta-value">—</strong>
+      </span>
+    </div>
+  </div>
+
+  <div class="radio-dock-controls" id="radio-player-controls">
+    <div class="radio-dock-transport" role="group" aria-label="Transport">
+      <button class="player-key radio-dock-key" type="button" data-radio-action="previous"
+              aria-label="Previous station" title="Previous station">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-previous"/></svg>
+      </button>
+      <button class="player-key player-key-play radio-dock-key radio-dock-play" type="button"
+              data-radio-action="toggle" aria-label="Play live radio" title="Play live radio">
+        <svg class="icon icon--fill" aria-hidden="true"><use href="#i-play"/></svg>
+      </button>
+      <button class="player-key radio-dock-key" type="button" data-radio-action="next"
+              aria-label="Next station" title="Next station">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-next"/></svg>
+      </button>
+    </div>
+
+    <div class="radio-dock-grid" role="group" aria-label="Radio options">
+      <button class="dock-btn" type="button" data-radio-action="stop"
+              aria-label="Stop radio" title="Stop radio">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-stop"/></svg>
+      </button>
+      <button class="dock-btn radio-dock-fav" id="radio-favourite" type="button"
+              data-radio-action="favourite" aria-label="Add station to favourites"
+              aria-pressed="false" title="Favourite">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-heart"/></svg>
+      </button>
+      <button class="dock-btn" type="button" data-radio-action="timer"
+              aria-label="Sleep timer off" title="Sleep timer">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-timer"/></svg>
+      </button>
+      <button class="dock-btn" type="button" data-radio-action="volume" id="radio-volume-toggle"
+              aria-label="Volume, 85 percent" title="Volume" aria-haspopup="dialog"
+              aria-expanded="false" aria-controls="radio-volume-popover">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-volume"/></svg>
+      </button>
+      <button class="dock-btn radio-dock-locate" type="button" data-radio-action="locate"
+              aria-label="Show this station on the globe" title="Locate station" disabled>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-locate"/></svg>
+      </button>
+    </div>
+  </div>
+
   <div class="radio-volume-popover" id="radio-volume-popover" role="dialog"
        aria-label="Radio volume" hidden>
     <button class="radio-icon-btn radio-volume-mute" id="radio-volume-mute" type="button"
@@ -1107,6 +1550,8 @@
 <input id="folder-input" type="file" accept="audio/*,.mp3,.m4a,.aac,.flac,.ogg,.oga,.opus,.wav,.aif,.aiff,.alac" webkitdirectory directory multiple hidden>
 <audio id="audio" preload="metadata"></audio>
 <audio id="radio-audio" preload="none"></audio>
+<audio id="podcast-audio" preload="metadata" referrerpolicy="no-referrer"></audio>
+<input id="podcast-opml-input" type="file" accept=".opml,.xml,text/x-opml,text/xml,application/xml" hidden>
 
 <script src="assets/app.js" defer></script>
 <script src="assets/player/store.js" defer></script>
@@ -1114,37 +1559,19 @@
 <script src="assets/player/library.js" defer></script>
 <script src="assets/player/audio-engine.js" defer></script>
 <script src="assets/player/coverflow.js" defer></script>
+<script src="assets/player/artists.js" defer></script>
 <script src="assets/player/player-app.js" defer></script>
-<script src="assets/vendor/maplibre-gl.js" defer></script>
 <script src="assets/radio/radio-api.js" defer></script>
 <script src="assets/radio/radio-store.js" defer></script>
 <script src="assets/radio/radio-time.js" defer></script>
 <script src="assets/radio/radio-audio.js" defer></script>
 <script src="assets/radio/radio-globe.js" defer></script>
 <script src="assets/radio/radio-app.js" defer></script>
+<script src="assets/podcast/podcast-api.js" defer></script>
+<script src="assets/podcast/podcast-store.js" defer></script>
+<script src="assets/podcast/podcast-audio.js" defer></script>
+<script src="assets/podcast/podcast-app.js" defer></script>
 <script src="assets/router.js" defer></script>
-<script>
-  /* The skip link must not change the hash: the router would read #main as an
-     unknown route and reload the home view. Focus the target directly. */
-  (function () {
-    var skip = document.querySelector(".skip");
-    var main = document.getElementById("main");
-    if (!skip || !main) return;
-    skip.addEventListener("click", function (event) {
-      event.preventDefault();
-      main.focus();
-      if (main.scrollIntoView) main.scrollIntoView();
-    });
-  })();
-</script>
-<script>
-  /* Cache the site so the player opens with no connection. Music is never
-     cached: it is read straight from your own files. */
-  if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
-    window.addEventListener("load", function () {
-      navigator.serviceWorker.register("sw.js").catch(function () {});
-    });
-  }
-</script>
+<script src="assets/boot-end.js" defer></script>
 </body>
 </html>

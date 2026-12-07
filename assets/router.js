@@ -25,6 +25,11 @@
       title: "MUZIC — live radio",
       description: "Explore live radio stations from around the world on an interactive globe. Search by genre, country or language. Free, no account."
     },
+    podcast: {
+      hash: "#/podcast",
+      title: "MUZIC — podcasts",
+      description: "A free, local-first podcast player. Follow shows, search episodes, build a queue and pick up where you left off. No account, no ads."
+    },
     privacy: {
       hash: "#/privacy",
       title: "Privacy Policy — MUZIC",
@@ -43,7 +48,8 @@
 
   function routeFromHash(hash) {
     var path = String(hash || "").replace(/^#\/?/, "").split(/[/?]/)[0].toLowerCase();
-    if (path === "player" || path === "privacy" || path === "radio" || path === "terms") return path;
+    if (path === "player" || path === "privacy" || path === "radio" ||
+        path === "podcast" || path === "terms") return path;
     return "home";
   }
 
@@ -52,7 +58,8 @@
     if (hash.indexOf("#/") === 0) return true;
     /* Older links used #player / #privacy without the slash. */
     var bare = hash.replace(/^#/, "").toLowerCase();
-    return bare === "player" || bare === "privacy" || bare === "radio" || bare === "terms";
+    return bare === "player" || bare === "privacy" || bare === "radio" ||
+      bare === "podcast" || bare === "terms";
   }
 
   function panelFor(view) {
@@ -87,9 +94,11 @@
     document.body.classList.toggle("view-home", target === "home");
     document.body.classList.toggle("view-player", target === "player");
     document.body.classList.toggle("view-radio", target === "radio");
+    document.body.classList.toggle("view-podcast", target === "podcast");
     document.body.classList.toggle("view-privacy", target === "privacy" || target === "terms");
     document.body.classList.toggle("player-page", target === "player");
     document.body.classList.toggle("radio-page", target === "radio");
+    document.body.classList.toggle("podcast-page", target === "podcast");
 
     document.querySelectorAll("[data-view-panel]").forEach(function (panel) {
       panel.hidden = panel.dataset.viewPanel !== target;

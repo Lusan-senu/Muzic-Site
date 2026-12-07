@@ -11,10 +11,14 @@
   if (!util) return;
 
   var PREFIX = "muzic-radio-v1:";
+  var CACHE_PREFIX = PREFIX + "cache:";
   var FAVOURITES_KEY = PREFIX + "favourites";
   var RECENTS_KEY = PREFIX + "recents";
   var FAVOURITES_LIMIT = 300;
   var RECENTS_LIMIT = 40;
+  /* Directory snapshots are safe to show long after their short freshness TTL.
+     Keep them for a month, then drop them so localStorage stays bounded. */
+  var STALE_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
 
   function storage() {
     try {
@@ -115,11 +119,45 @@
     return out;
   }
 
+  function cacheEntry(name, maxAgeMs) {
+    var row = readJson(CACHE_PREFIX + name);
+    if (!row || !Object.prototype.hasOwnProperty.call(row, "data")) return null;
+    var at = Number(row.at);
+    var age = Date.now() - at;
+    if (!isFinite(at) || at <= 0 || !isFinite(age) || age < 0 || age > maxAgeMs) return null;
+    return { data: row.data, age: age, at: at };
+  }
+
+  /* Drop malformed, future-dated or month-old snapshots once per page load.
+     A bad entry can therefore never accumulate forever or crash a reader. */
+  function pruneCaches() {
+    var store = storage();
+    if (!store) return;
+    var remove = [];
+    try {
+      for (var i = 0; i < store.length; i++) {
+        var key = store.key(i);
+        if (!key || key.indexOf(CACHE_PREFIX) !== 0) continue;
+        var row = readJson(key);
+        var at = row ? Number(row.at) : NaN;
+        var age = Date.now() - at;
+        if (!row || !Object.prototype.hasOwnProperty.call(row, "data") ||
+            !isFinite(at) || at <= 0 || !isFinite(age) || age < 0 || age > STALE_MAX_AGE_MS) {
+          remove.push(key);
+        }
+      }
+      remove.forEach(function (key) {
+        try { store.removeItem(key); } catch (error) {}
+      });
+    } catch (error) {}
+  }
+
   class RadioStore {
     constructor() {
       this._favourites = snapshotList(readJson(FAVOURITES_KEY), FAVOURITES_LIMIT);
       this._recents = snapshotList(readJson(RECENTS_KEY), RECENTS_LIMIT);
       this._favouriteIds = new Set(this._favourites.map(function (station) { return station.id; }));
+      pruneCaches();
     }
 
     favourites() {
@@ -178,17 +216,25 @@
       } catch (error) {}
     }
 
+    cachedEntry(name, maxAgeMs) {
+      var limit = Number(maxAgeMs);
+      if (!isFinite(limit) || limit <= 0) limit = STALE_MAX_AGE_MS;
+      return cacheEntry(name, Math.min(limit, STALE_MAX_AGE_MS));
+    }
+
     cached(name, maxAgeMs) {
-      var key = PREFIX + "cache:" + name;
-      var row = readJson(key);
-      if (!row || !row.at || !Object.prototype.hasOwnProperty.call(row, "data")) return null;
-      var age = Date.now() - Number(row.at);
-      if (!isFinite(age) || age < 0 || age > maxAgeMs) return null;
-      return row.data;
+      var entry = this.cachedEntry(name, maxAgeMs);
+      return entry ? entry.data : null;
+    }
+
+    cachedStale(name, maxAgeMs) {
+      var limit = Number(maxAgeMs);
+      if (!isFinite(limit) || limit <= 0) limit = STALE_MAX_AGE_MS;
+      return this.cached(name, Math.min(limit, STALE_MAX_AGE_MS));
     }
 
     cache(name, data) {
-      writeJson(PREFIX + "cache:" + name, { at: Date.now(), data: data });
+      writeJson(CACHE_PREFIX + name, { at: Date.now(), data: data });
     }
   }
 

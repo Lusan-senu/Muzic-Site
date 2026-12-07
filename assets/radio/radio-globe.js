@@ -15,12 +15,14 @@
   var Muzic = global.Muzic = global.Muzic || {};
   var doc = global.document;
 
-  var DARK_STYLE_URL = "https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json";
-  var LIGHT_STYLE_URL = "https://basemaps.cartocdn.com/gl/positron-gl-style/style.json";
+  var DARK_STYLE_URL = "https://basemaps.cartocdn.com/gl/dark-matter-nolabels-gl-style/style.json";
+  var LIGHT_STYLE_URL = "https://basemaps.cartocdn.com/gl/positron-nolabels-gl-style/style.json";
 
   var STATION_SOURCE = "muzic-stations";
   var STATION_LAYER = "muzic-stations-dots";
   var PULSE_LAYER = "muzic-selected-pulse";
+  var OVERLAY_CLASS = "radio-globe-overlay";
+  var OVERLAY_FADE_MS = 360;
 
   var MAX_STATIONS = 6000;
   var MAX_ZOOM = 18;
@@ -44,11 +46,25 @@
   var AUTO_ROTATE_STEP_DEGREES = 18;
   var AUTO_ROTATE_STEP_MS = 9000;
   var AUTO_ROTATE_IDLE_MS = 2600;
+  var AUTO_ROTATE_FRAME_MS = 120;
 
   var PULSE_PERIOD_MS = 2400;
-  var PULSE_FRAME_MS = 45;
+  var PULSE_FRAME_MS = 120;
 
   var EMPTY_COLLECTION = { type: "FeatureCollection", features: [] };
+
+  /* A tiny style used only while the CARTO document is in flight. It gives
+     MapLibre the real globe projection immediately, so the fallback canvas
+     places dots on the globe instead of on a flat mercator rectangle. */
+  function placeholderStyle() {
+    return {
+      version: 8,
+      name: "MUZIC loading globe",
+      sources: {},
+      layers: [],
+      projection: { type: "globe" }
+    };
+  }
 
   function isReducedMotion() {
     return !!(global.matchMedia &&
@@ -98,6 +114,28 @@
     return Math.max(min, Math.min(max, value));
   }
 
+  function setsEqual(a, b) {
+    if (a === b) return true;
+    if (!a || !b || a.size !== b.size) return false;
+    var equal = true;
+    a.forEach(function (id) {
+      if (!b.has(id)) equal = false;
+    });
+    return equal;
+  }
+
+  /* Approximate the far side of the globe while the real globe projection is
+     still being loaded. MapLibre's own occlusion test takes over once ready. */
+  function angularDistance(lat1, lon1, lat2, lon2) {
+    var rad = Math.PI / 180;
+    var dLat = (lat2 - lat1) * rad;
+    var dLon = (lon2 - lon1) * rad;
+    var a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+      Math.cos(lat1 * rad) * Math.cos(lat2 * rad) *
+      Math.sin(dLon / 2) * Math.sin(dLon / 2);
+    return Math.acos(Math.max(-1, Math.min(1, 1 - 2 * a))) / rad;
+  }
+
   class RadioGlobe {
     constructor(container, options) {
       if (!container || !container.nodeType) {
@@ -121,11 +159,13 @@
 
       this._map = null;
       this._styleReady = false;
+      this._placeholderStyle = false;
       this._destroyed = false;
       this._started = false;
 
       this._stationList = [];
       this._stationsById = new Map();
+      this._stationSource = null;
       this._favouriteIds = new Set();
       this._currentId = "";
 
@@ -136,6 +176,19 @@
       this._rotationRaf = 0;
       this._rotationLast = 0;
       this._gestureDepth = 0;
+      this._panelOpen = false;
+
+      this._overlay = null;
+      this._overlayCtx = null;
+      this._overlayDpr = 1;
+      this._overlayVisible = false;
+      this._overlayRaf = 0;
+      this._overlayHideTimer = 0;
+      this._overlayReadyTimer = 0;
+
+      this._hoverRaf = 0;
+      this._hoverPoint = null;
+      this._styleToken = 0;
 
       this._reduceMotion = isReducedMotion();
       this._motionQuery = global.matchMedia
@@ -164,21 +217,37 @@
       if (this._destroyed) return;
 
       var list = Array.isArray(stations) ? stations : [];
-      var next = [];
-      var byId = new Map();
+      var nextFavourites = arguments.length > 1
+        ? normalizeIds(favouriteIds)
+        : this._favouriteIds;
+      var nextCurrent = arguments.length > 2
+        ? normalizeId(currentStationId)
+        : this._currentId;
+      var sameList = this._stationSource === list;
 
-      for (var i = 0; i < list.length && next.length < MAX_STATIONS; i++) {
-        var point = validPoint(list[i]);
-        if (!point || byId.has(point.id)) continue;
-        byId.set(point.id, point);
-        next.push(point);
+      if (sameList && setsEqual(this._favouriteIds, nextFavourites) &&
+          this._currentId === nextCurrent) {
+        return;
       }
 
-      this._stationList = next;
-      this._stationsById = byId;
+      if (!sameList) {
+        var next = [];
+        var byId = new Map();
 
-      if (arguments.length > 1) this._favouriteIds = normalizeIds(favouriteIds);
-      if (arguments.length > 2) this._currentId = normalizeId(currentStationId);
+        for (var i = 0; i < list.length && next.length < MAX_STATIONS; i++) {
+          var point = validPoint(list[i]);
+          if (!point || byId.has(point.id)) continue;
+          byId.set(point.id, point);
+          next.push(point);
+        }
+
+        this._stationList = next;
+        this._stationsById = byId;
+        this._stationSource = list;
+      }
+
+      this._favouriteIds = nextFavourites;
+      this._currentId = nextCurrent;
 
       this._applyData();
       this._restartPulse();
@@ -186,7 +255,9 @@
 
     setFavourites(favouriteIds) {
       if (this._destroyed) return;
-      this._favouriteIds = normalizeIds(favouriteIds);
+      var next = normalizeIds(favouriteIds);
+      if (setsEqual(this._favouriteIds, next)) return;
+      this._favouriteIds = next;
       this._applyData();
     }
 
@@ -211,11 +282,24 @@
       this._styleReady = false;
       this._stopAutoRotation(false);
       this._stopPulse();
-      try {
-        map.setStyle(this._styleUrl(), { diff: false });
-      } catch (error) {
-        /* A style that cannot be reloaded must not break the page. */
+      this._showOverlay();
+      this._scheduleOverlay();
+      this._applyCartoStyle(map);
+    }
+
+    /* While the station browser is open the camera and pulse can rest: the
+       visitor is reading a list, not exploring the globe. */
+    setPanelOpen(isOpen) {
+      if (this._destroyed) return;
+      var next = !!isOpen;
+      if (next === this._panelOpen) return;
+      this._panelOpen = next;
+      if (next) {
+        this._stopAutoRotation(false);
+      } else if (this._started) {
+        this._scheduleRotation(AUTO_ROTATE_IDLE_MS);
       }
+      this._restartPulse();
     }
 
     flyToStation(station) {
@@ -270,6 +354,7 @@
       } else {
         this._ensureMap();
       }
+      this._resizeOverlay();
     }
 
     start() {
@@ -286,16 +371,31 @@
       this._stopAutoRotation(true);
       this._stopPulse();
       this._paintPulseHidden();
+      this._cancelOverlayFrame();
     }
 
     destroy() {
       if (this._destroyed) return;
       this._started = false;
       this._destroyed = true;
+      this._styleToken++;
 
       this._stopAutoRotation(false);
       this._stopPulse();
       this._clearRotationTimer();
+      this._cancelOverlayFrame();
+      if (this._overlayHideTimer) {
+        global.clearTimeout(this._overlayHideTimer);
+        this._overlayHideTimer = 0;
+      }
+      if (this._overlayReadyTimer) {
+        global.clearTimeout(this._overlayReadyTimer);
+        this._overlayReadyTimer = 0;
+      }
+      if (this._hoverRaf) {
+        global.cancelAnimationFrame(this._hoverRaf);
+        this._hoverRaf = 0;
+      }
 
       if (this._resizeObserver) {
         this._resizeObserver.disconnect();
@@ -320,8 +420,14 @@
 
       this._stationList = [];
       this._stationsById.clear();
+      this._stationSource = null;
       this._favouriteIds.clear();
       this._currentId = "";
+      if (this._overlay && this._overlay.parentNode) {
+        this._overlay.parentNode.removeChild(this._overlay);
+      }
+      this._overlay = null;
+      this._overlayCtx = null;
       this.options.onSelect = null;
       if (this._legacyCanvas) this._legacyCanvas.style.display = "";
       this._legacyCanvas = null;
@@ -348,7 +454,7 @@
       try {
         map = new lib.Map({
           container: container,
-          style: this._styleUrl(),
+          style: placeholderStyle(),
           center: INITIAL_CENTER.slice(),
           zoom: INITIAL_ZOOM,
           minZoom: MIN_ZOOM,
@@ -358,7 +464,7 @@
           maxPitch: 60,
           attributionControl: false,
           logoPosition: "bottom-left",
-          renderWorldCopies: true,
+          renderWorldCopies: false,
           dragRotate: true,
           pitchWithRotate: true,
           touchZoomRotate: true,
@@ -367,7 +473,8 @@
           boxZoom: true,
           keyboard: true,
           cooperativeGestures: false,
-          fadeDuration: 100
+          fadeDuration: 0,
+          maxTileCacheSize: 90
         });
       } catch (error) {
         return null;
@@ -375,11 +482,26 @@
 
       this._map = map;
       this._styleReady = false;
+      this._placeholderStyle = true;
+
+      /* The placeholder style already requests globe; repeat defensively for
+         browsers/distributions that ignore it. */
+      try { map.setProjection({ type: "globe" }); } catch (error) {}
+
+      this._createOverlay();
+      this._showOverlay();
 
       var self = this;
       map.on("style.load", function () { self._onStyleLoad(); });
       map.on("click", function (event) { self._onMapClick(event); });
       map.on("mousemove", function (event) { self._onMapMove(event); });
+      map.on("sourcedata", function (event) {
+        if (event && event.sourceId === STATION_SOURCE && event.isSourceLoaded) {
+          self._hideOverlay();
+        }
+      });
+      map.on("move", function () { self._scheduleOverlay(); });
+      map.on("resize", function () { self._resizeOverlay(); });
       map.on("moveend", function () { self._onCameraIdle(); });
       map.on("zoom", function () {
         if (self._map && self._map.getZoom() >= AUTO_ROTATE_MAX_ZOOM) {
@@ -399,12 +521,40 @@
         map.getCanvas().addEventListener("mouseleave", this._onCanvasLeave);
       }
 
+      /* Do not depend on the trivial placeholder style firing style.load:
+         start the real CARTO style immediately after the map exists. The
+         canvas overlay is already covering the dots in the meantime. */
+      this._placeholderStyle = false;
+      global.setTimeout(function () {
+        if (!self._destroyed && self._map === map) self._applyCartoStyle(map);
+      }, 0);
+
       return map;
+    }
+
+    _applyCartoStyle(map) {
+      if (!map || this._destroyed) return;
+      var url = this._styleUrl();
+      try {
+        /* Pass the URL rather than a parsed object: MapLibre validates and
+           fetches the document itself, and the service worker keeps this
+           request cache-first after the first visit. */
+        map.setStyle(url, { diff: false });
+      } catch (error) {
+        /* A style that cannot be reloaded must not break the page. */
+        try { map.setStyle(this._styleUrl(), { diff: false }); } catch (ignored) {}
+      }
     }
 
     _onStyleLoad() {
       var map = this._map;
       if (!map || this._destroyed) return;
+
+      /* The tiny placeholder style has no sources or layers. Ignore its
+         style.load event; _ensureMap applies the real CARTO style directly. */
+      var loadedStyle = null;
+      try { loadedStyle = map.getStyle(); } catch (error) {}
+      if (loadedStyle && loadedStyle.name === "MUZIC loading globe") return;
 
       /* CARTO styles are mercator; switch to MapLibre's globe projection after
          every (re)load, including theme switches. */
@@ -499,9 +649,11 @@
 
         this._styleReady = true;
         this._restartPulse();
+        this._hideOverlayWhenReady();
         if (this._started && !(doc && doc.hidden)) this._scheduleRotation(900);
       } catch (error) {
         this._styleReady = false;
+        this._showOverlay();
       }
     }
 
@@ -532,11 +684,199 @@
     }
 
     _applyData() {
-      if (!this._styleReady || !this._map) return;
-      var source = this._map.getSource(STATION_SOURCE);
-      if (source && typeof source.setData === "function") {
-        source.setData(this._buildFeatureCollection());
+      if (this._styleReady && this._map) {
+        var source = this._map.getSource(STATION_SOURCE);
+        if (source && typeof source.setData === "function") {
+          source.setData(this._buildFeatureCollection());
+        }
       }
+      this._scheduleOverlay();
+    }
+
+    /* ---- lightweight canvas dots ---------------------------------------- */
+
+    _createOverlay() {
+      if (this._overlay || !this.container || !doc) return;
+      var canvas = doc.createElement("canvas");
+      canvas.className = OVERLAY_CLASS;
+      canvas.setAttribute("aria-hidden", "true");
+      canvas.hidden = true;
+      this.container.appendChild(canvas);
+      this._overlay = canvas;
+      try {
+        this._overlayCtx = canvas.getContext("2d", { alpha: true });
+      } catch (error) {
+        this._overlayCtx = null;
+      }
+      this._resizeOverlay();
+    }
+
+    _resizeOverlay() {
+      var canvas = this._overlay;
+      var container = this.container;
+      if (!canvas || !container || !container.getBoundingClientRect) return;
+      var rect = container.getBoundingClientRect();
+      var dpr = Math.min(global.devicePixelRatio || 1, 2);
+      var width = Math.max(1, Math.round((rect.width || container.clientWidth || 1) * dpr));
+      var height = Math.max(1, Math.round((rect.height || container.clientHeight || 1) * dpr));
+      this._overlayDpr = dpr;
+      if (canvas.width !== width || canvas.height !== height) {
+        canvas.width = width;
+        canvas.height = height;
+      }
+      if (this._overlayVisible) this._scheduleOverlay();
+    }
+
+    _cancelOverlayFrame() {
+      if (this._overlayRaf) {
+        global.cancelAnimationFrame(this._overlayRaf);
+        this._overlayRaf = 0;
+      }
+    }
+
+    _scheduleOverlay() {
+      if (!this._overlayVisible || this._overlayRaf || this._destroyed) return;
+      var self = this;
+      this._overlayRaf = global.requestAnimationFrame(function () {
+        self._overlayRaf = 0;
+        self._drawOverlay();
+      });
+    }
+
+    _showOverlay() {
+      if (this._styleReady || this._destroyed) return;
+      if (!this._overlay) this._createOverlay();
+      if (!this._overlay) return;
+      if (this._overlayHideTimer) {
+        global.clearTimeout(this._overlayHideTimer);
+        this._overlayHideTimer = 0;
+      }
+      if (this._overlayReadyTimer) {
+        global.clearTimeout(this._overlayReadyTimer);
+        this._overlayReadyTimer = 0;
+      }
+      this._overlay.hidden = false;
+      this._overlayVisible = true;
+      this._overlay.style.opacity = "1";
+      this._resizeOverlay();
+      this._scheduleOverlay();
+    }
+
+    /* The style and station layers are attached before the GeoJSON source is
+       parsed. Keep the fallback dots until that source reports loaded, with a
+       generous fallback so the map is never left looking empty. */
+    _hideOverlayWhenReady() {
+      if (!this._overlayVisible) return;
+      var map = this._map;
+      try {
+        if (map && typeof map.isSourceLoaded === "function" &&
+            map.isSourceLoaded(STATION_SOURCE)) {
+          this._hideOverlay();
+          return;
+        }
+      } catch (error) {}
+      if (this._overlayReadyTimer) global.clearTimeout(this._overlayReadyTimer);
+      var self = this;
+      this._overlayReadyTimer = global.setTimeout(function () {
+        self._overlayReadyTimer = 0;
+        self._hideOverlay();
+      }, 20000);
+    }
+
+    _hideOverlay() {
+      if (this._overlayReadyTimer) {
+        global.clearTimeout(this._overlayReadyTimer);
+        this._overlayReadyTimer = 0;
+      }
+      this._overlayVisible = false;
+      this._cancelOverlayFrame();
+      if (!this._overlay || this._destroyed) return;
+      this._overlay.style.opacity = "0";
+      var self = this;
+      this._overlayHideTimer = global.setTimeout(function () {
+        self._overlayHideTimer = 0;
+        if (!self._overlayVisible && self._overlay) self._overlay.hidden = true;
+      }, OVERLAY_FADE_MS);
+    }
+
+    _isPointVisible(map, lon, lat, center) {
+      var transform = map.transform;
+      if (transform && typeof transform.isLocationOccluded === "function") {
+        try {
+          if (transform.isLocationOccluded({ lng: lon, lat: lat })) return false;
+        } catch (error) {}
+      }
+      if (center) {
+        var distance = angularDistance(center.lat, center.lng, lat, lon);
+        /* Before the globe transform exists MapLibre projects the far side of
+           the planet onto the same pixels. Hide that approximation; the real
+           MapLibre layer replaces this canvas within a frame or two. */
+        if (distance > 96) return false;
+      }
+      return true;
+    }
+
+    _drawOverlay() {
+      var map = this._map;
+      var canvas = this._overlay;
+      var ctx = this._overlayCtx;
+      if (!map || !canvas || !ctx || !this._overlayVisible || this._destroyed) return;
+
+      var dpr = this._overlayDpr || 1;
+      var width = canvas.width / dpr;
+      var height = canvas.height / dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, width, height);
+      if (!width || !height || !this._stationList.length) return;
+
+      var zoom = map.getZoom();
+      var center = map.getCenter();
+      var baseRadius = Math.min(6.5, Math.max(1.7, 1.8 + zoom * 0.3));
+      var alpha = this.isDark ? 0.78 : 0.72;
+      var baseColor = this.isDark ? DOT_DARK : DOT_LIGHT;
+      var favColor = FAVOURITE;
+      var accent = this.isDark ? ACCENT_DARK : ACCENT_LIGHT;
+      var selectedId = this._currentId;
+
+      var paths = { base: [], fav: [], selected: [] };
+      var i;
+      for (i = 0; i < this._stationList.length; i++) {
+        var point = this._stationList[i];
+        if (!this._isPointVisible(map, point.lon, point.lat, center)) continue;
+        var projected;
+        try {
+          projected = map.project([point.lon, point.lat]);
+        } catch (error) {
+          continue;
+        }
+        if (!projected || !isFinite(projected.x) || !isFinite(projected.y)) continue;
+        if (projected.x < -baseRadius || projected.x > width + baseRadius ||
+            projected.y < -baseRadius || projected.y > height + baseRadius) {
+          continue;
+        }
+        if (point.id === selectedId) paths.selected.push(projected);
+        else if (this._favouriteIds.has(point.id)) paths.fav.push(projected);
+        else paths.base.push(projected);
+      }
+
+      function paint(points, color, radius) {
+        if (!points.length) return;
+        ctx.beginPath();
+        for (var j = 0; j < points.length; j++) {
+          var p = points[j];
+          ctx.moveTo(p.x + radius, p.y);
+          ctx.arc(p.x, p.y, radius, 0, Math.PI * 2);
+        }
+        ctx.fillStyle = color;
+        ctx.fill();
+      }
+
+      ctx.globalAlpha = alpha;
+      paint(paths.base, baseColor, baseRadius);
+      ctx.globalAlpha = Math.min(1, alpha + 0.08);
+      paint(paths.fav, favColor, baseRadius * 1.14);
+      paint(paths.selected, accent, baseRadius * 1.5);
+      ctx.globalAlpha = 1;
     }
 
     /* ---- interaction ---------------------------------------------------- */
@@ -606,9 +946,17 @@
     }
 
     _onMapMove(event) {
-      if (this._destroyed) return;
-      var hit = this._queryStations(event.point, 4).length > 0;
-      this._setCursor(hit ? "pointer" : "");
+      if (this._destroyed || !this._styleReady) return;
+      this._hoverPoint = event.point;
+      if (this._hoverRaf) return;
+      var self = this;
+      this._hoverRaf = global.requestAnimationFrame(function () {
+        self._hoverRaf = 0;
+        var point = self._hoverPoint;
+        if (!point || self._destroyed) return;
+        var hit = self._queryStations(point, 4).length > 0;
+        self._setCursor(hit ? "pointer" : "");
+      });
     }
 
     _onCanvasLeave() {
@@ -665,7 +1013,7 @@
 
     _canAutoRotate() {
       if (!this._started || this._destroyed || this._reduceMotion) return false;
-      if (!this._styleReady) return false;
+      if (!this._styleReady || this._panelOpen) return false;
       if (doc && doc.hidden) return false;
       if (this._gestureDepth > 0) return false;
       var map = this._map;
@@ -712,8 +1060,17 @@
           self._stopAutoRotation(false);
           return;
         }
-        if (!self._rotationLast) self._rotationLast = now;
-        var elapsed = Math.max(0, Math.min(250, now - self._rotationLast));
+        if (!self._rotationLast) {
+          self._rotationLast = now;
+          self._rotationRaf = global.requestAnimationFrame(loop);
+          return;
+        }
+        var elapsed = now - self._rotationLast;
+        if (elapsed < AUTO_ROTATE_FRAME_MS) {
+          self._rotationRaf = global.requestAnimationFrame(loop);
+          return;
+        }
+        elapsed = Math.min(400, elapsed);
         self._rotationLast = now;
         if (elapsed > 0) {
           try {
@@ -790,7 +1147,7 @@
         this._paintPulseHidden();
         return;
       }
-      if (!this._currentId || this._reduceMotion) {
+      if (!this._currentId || this._reduceMotion || this._panelOpen) {
         this._paintPulseStill();
         return;
       }
@@ -825,12 +1182,15 @@
         this._stopAutoRotation(false);
         this._stopPulse();
         this._paintPulseHidden();
+        this._cancelOverlayFrame();
+        this._pulseLast = 0;
         return;
       }
       if (this._started) {
         this._scheduleRotation(AUTO_ROTATE_IDLE_MS);
         this._restartPulse();
         this.resize();
+        this._scheduleOverlay();
       }
     }
 

@@ -1,7 +1,7 @@
 {
-  "name": "MUZIC — player & live radio",
+  "name": "MUZIC — player, podcasts & radio",
   "short_name": "MUZIC",
-  "description": "Play the music on your device and explore live radio from around the world. Files stay on your disk.",
+  "description": "Play the music on your device, follow podcasts and explore live radio from around the world. Files stay on your disk.",
   "id": "./",
   "start_url": "./index.html#/player",
   "scope": "./",
@@ -18,6 +18,12 @@
       "name": "Web player",
       "short_name": "Player",
       "url": "./index.html#/player",
+      "icons": [{ "src": "assets/app-icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Podcasts",
+      "short_name": "Podcasts",
+      "url": "./index.html#/podcast",
       "icons": [{ "src": "assets/app-icon-192.png", "sizes": "192x192" }]
     },
     {

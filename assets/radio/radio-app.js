@@ -1,8 +1,8 @@
 /* MUZIC live radio — page controller.
-   The globe fills the viewport; a floating glass drawer holds the Discover /
-   Favourites / Search surfaces, and the station sheet plus persistent live
-   player sit above the map. Directory strings never reach innerHTML; every
-   element is created through the DOM and filled with textContent. */
+   The globe fills the viewport; a collapsible glass browser and a compact dock
+   hold Discover / Favourites / Search and the live transport. Directory
+   strings never reach innerHTML; every element is created through the DOM and
+   filled with textContent. */
 (function () {
   "use strict";
 
@@ -15,14 +15,15 @@
   var els = {
     root: $("radio-app"),
     globe: $("radio-globe"),
-    drawer: $("radio-drawer"),
-    drawerClose: $("radio-drawer-close"),
-    browse: $("radio-browse"),
+    panel: $("radio-panel"),
+    panelBody: $("radio-panel-body"),
+    panelToggle: $("radio-panel-toggle"),
     surprise: $("radio-surprise"),
-    searchClear: $("radio-search-clear"),
-    searchWrap: document.querySelector(".radio-topsearch"),
+    searchSlot: $("radio-search-slot"),
+    searchField: $("radio-search-field"),
+    searchToggle: $("radio-search-toggle"),
+    searchClose: $("radio-search-close"),
     mapCount: $("radio-map-count"),
-    idleHint: $("radio-idle-hint"),
     zoomIn: $("radio-zoom-in"),
     zoomOut: $("radio-zoom-out"),
     resetView: $("radio-reset"),
@@ -46,6 +47,9 @@
     playerSub: $("radio-player-sub"),
     playerSpinner: $("radio-player-spinner"),
     playerControls: $("radio-player-controls"),
+    dockMeta: $("radio-dock-meta"),
+    dockMetaLabel: $("radio-dock-meta-label"),
+    dockMetaValue: $("radio-dock-meta-value"),
     volumeToggle: $("radio-volume-toggle"),
     volumePopover: $("radio-volume-popover"),
     volumeMute: $("radio-volume-mute"),
@@ -69,6 +73,10 @@
     globe: 3 * 60 * 60 * 1000,
     stats: 60 * 60 * 1000
   };
+  var STALE_MAX = 30 * 24 * 60 * 60 * 1000;
+  var SEED_URL = "assets/radio/globe-seed.json";
+  var MAPLIBRE_SRC = "assets/vendor/maplibre-gl.js";
+  var MAPLIBRE_CSS = "assets/vendor/maplibre-gl.css";
   var DEFAULT_FILTERS = {
     query: "",
     countryCode: null,
@@ -97,6 +105,11 @@
       stats: null
     },
     loading: { popular: false, browse: false, globe: false, stats: false },
+    cacheStale: {
+      popular: false, browse: false, globe: false, stats: false,
+      tags: false, countries: false, languages: false
+    },
+    dirty: { discover: true, favourites: true, search: true },
     errors: { popular: null, browse: null, globe: null, stats: null },
     results: null,
     resultsLoading: false,
@@ -113,9 +126,12 @@
     searchTimer: 0,
     searchToken: 0,
     clockTimer: 0,
+    seedLoading: false,
+    globeFromSeed: false,
+    mapReady: false,
     activeModal: "",
-    drawerOpen: false,
-    drawerOpener: null
+    panelOpen: false,
+    panelOpener: null
   };
 
   /* ---- small DOM helpers ------------------------------------------------- */
@@ -252,13 +268,53 @@
     return { stations: stations, countries: countries };
   }
 
+  function cacheEntry(name, ttl) {
+    if (typeof store.cachedEntry === "function") {
+      var entry = store.cachedEntry(name, STALE_MAX);
+      if (entry) return { data: entry.data, stale: entry.age > ttl };
+    }
+    var fresh = store.cached(name, ttl);
+    return fresh ? { data: fresh, stale: false } : null;
+  }
+
+  function mergeStations(primary, extra) {
+    var out = [];
+    var seen = Object.create(null);
+    function add(list) {
+      if (!Array.isArray(list)) return;
+      for (var i = 0; i < list.length; i++) {
+        var station = list[i];
+        if (!station || !station.id || seen[station.id]) continue;
+        seen[station.id] = true;
+        out.push(station);
+      }
+    }
+    add(primary);
+    add(extra);
+    return out;
+  }
+
   function hydrate() {
-    state.catalog.popular = cleanStations(store.cached("popular", TTL.popular));
-    state.catalog.tags = cleanTags(store.cached("tags", TTL.browse));
-    state.catalog.countries = cleanCountries(store.cached("countries", TTL.browse));
-    state.catalog.languages = cleanTags(store.cached("languages", TTL.browse));
-    state.catalog.globe = cleanStations(store.cached("globe-streets", TTL.globe));
-    state.catalog.stats = cleanStats(store.cached("stats", TTL.stats));
+    var popular = cacheEntry("popular", TTL.popular);
+    var tags = cacheEntry("tags", TTL.browse);
+    var countries = cacheEntry("countries", TTL.browse);
+    var languages = cacheEntry("languages", TTL.browse);
+    var globe = cacheEntry("globe-streets", TTL.globe);
+    var stats = cacheEntry("stats", TTL.stats);
+
+    state.catalog.popular = cleanStations(popular && popular.data);
+    state.catalog.tags = cleanTags(tags && tags.data);
+    state.catalog.countries = cleanCountries(countries && countries.data);
+    state.catalog.languages = cleanTags(languages && languages.data);
+    state.catalog.globe = cleanStations(globe && globe.data);
+    state.catalog.stats = cleanStats(stats && stats.data);
+
+    state.cacheStale.popular = !!(popular && popular.stale);
+    state.cacheStale.tags = !!(tags && tags.stale);
+    state.cacheStale.countries = !!(countries && countries.stale);
+    state.cacheStale.languages = !!(languages && languages.stale);
+    state.cacheStale.globe = !!(globe && globe.stale);
+    state.cacheStale.stats = !!(stats && stats.stale);
   }
 
   function stationPlace(station) {
@@ -289,6 +345,8 @@
     if (source) {
       var image = document.createElement("img");
       image.alt = "";
+      image.width = size;
+      image.height = size;
       image.loading = "lazy";
       image.decoding = "async";
       image.referrerPolicy = "no-referrer";
@@ -346,19 +404,20 @@
 
   async function loadPopular(force) {
     if (state.loading.popular) return;
-    if (!force && state.catalog.popular.length) return;
+    if (!force && state.catalog.popular.length && !state.cacheStale.popular) return;
     state.loading.popular = true;
     state.errors.popular = null;
-    renderDiscover();
+    refreshTab("discover");
     try {
       var list = cleanStations(await api.popular(28));
       state.catalog.popular = list;
+      state.cacheStale.popular = false;
       store.cache("popular", list);
     } catch (error) {
       state.errors.popular = error && error.message ? error.message : "Popular stations could not load.";
     } finally {
       state.loading.popular = false;
-      renderDiscover();
+      refreshTab("discover");
     }
   }
 
@@ -366,25 +425,28 @@
     if (state.loading.browse) return;
     state.errors.browse = null;
     var jobs = [];
-    if (force || !state.catalog.tags.length) {
+    if (force || !state.catalog.tags.length || state.cacheStale.tags) {
       jobs.push(api.tags(180).then(function (list) {
         state.catalog.tags = cleanTags(list);
+        state.cacheStale.tags = false;
         store.cache("tags", state.catalog.tags);
       }).catch(function (error) {
         state.errors.browse = error && error.message ? error.message : "Genres could not load.";
       }));
     }
-    if (force || !state.catalog.countries.length) {
+    if (force || !state.catalog.countries.length || state.cacheStale.countries) {
       jobs.push(api.countries(160).then(function (list) {
         state.catalog.countries = cleanCountries(list);
+        state.cacheStale.countries = false;
         store.cache("countries", state.catalog.countries);
       }).catch(function (error) {
         state.errors.browse = error && error.message ? error.message : "Countries could not load.";
       }));
     }
-    if (force || !state.catalog.languages.length) {
+    if (force || !state.catalog.languages.length || state.cacheStale.languages) {
       jobs.push(api.languages(120).then(function (list) {
         state.catalog.languages = cleanTags(list);
+        state.cacheStale.languages = false;
         store.cache("languages", state.catalog.languages);
       }).catch(function (error) {
         state.errors.browse = error && error.message ? error.message : "Languages could not load.";
@@ -393,21 +455,24 @@
     if (!jobs.length) return;
 
     state.loading.browse = true;
-    renderDiscover();
+    refreshTab("discover");
     await Promise.allSettled(jobs);
     state.loading.browse = false;
-    renderDiscover();
+    refreshTab("discover");
   }
 
   async function loadStats(force) {
     if (state.loading.stats) return;
-    if (!force && state.catalog.stats) return;
+    if (!force && state.catalog.stats && !state.cacheStale.stats) return;
     state.errors.stats = null;
     state.loading.stats = true;
     renderMapMeta();
     try {
       state.catalog.stats = cleanStats(await api.stats());
-      if (state.catalog.stats) store.cache("stats", state.catalog.stats);
+      if (state.catalog.stats) {
+        state.cacheStale.stats = false;
+        store.cache("stats", state.catalog.stats);
+      }
     } catch (error) {
       state.errors.stats = error && error.message ? error.message : "Directory stats could not load.";
     } finally {
@@ -418,7 +483,7 @@
 
   async function loadGlobe(force) {
     if (state.loading.globe) return;
-    if (!force && state.catalog.globe.length) {
+    if (!force && state.catalog.globe.length && !state.cacheStale.globe) {
       ensureGlobe();
       renderMapMeta();
       return;
@@ -427,10 +492,32 @@
     state.errors.globe = null;
     renderMapMeta();
     try {
+      /* If there is no cache and no seed, a small request gets dots on the
+         globe in about a second; the full directory follows in the same
+         task and is merged into the map without blanking it. */
+      if (!state.catalog.globe.length) {
+        try {
+          var quick = cleanStations(await api.globeStations(320));
+          if (quick.length) {
+            state.catalog.globe = mergeStations(quick, state.catalog.globe);
+            state.globeFromSeed = true;
+            ensureGlobe();
+            renderMapMeta();
+          }
+        } catch (quickError) {
+          /* The small first request is only an optimization; still ask for
+             the full directory if it fails. */
+        }
+      }
+
       var list = cleanStations(await api.globeStations(1800));
-      state.catalog.globe = list;
-      store.cache("globe-streets", list);
-      ensureGlobe();
+      if (list.length) {
+        state.catalog.globe = list;
+        state.cacheStale.globe = false;
+        state.globeFromSeed = false;
+        store.cache("globe-streets", list);
+        ensureGlobe();
+      }
     } catch (error) {
       state.errors.globe = error && error.message ? error.message : "The globe could not load stations.";
     } finally {
@@ -440,7 +527,112 @@
     }
   }
 
+  var seedPromise = null;
+
+  function prefetchSeed() {
+    if (seedPromise) return seedPromise;
+    if (typeof fetch !== "function") {
+      seedPromise = Promise.resolve(null);
+      return seedPromise;
+    }
+    seedPromise = fetch(SEED_URL, {
+      method: "GET",
+      credentials: "omit",
+      cache: "default"
+    }).then(function (response) {
+      if (!response.ok) throw new Error("HTTP " + response.status);
+      return response.json();
+    }).catch(function () {
+      return null;
+    });
+    return seedPromise;
+  }
+
+  function loadSeed() {
+    if (state.seedLoading || state.catalog.globe.length) return Promise.resolve();
+    state.seedLoading = true;
+    return prefetchSeed().then(function (rows) {
+      if (state.catalog.globe.length) return;
+      var seed = cleanStations(rows);
+      if (!seed.length) return;
+      state.catalog.globe = seed;
+      state.globeFromSeed = true;
+      ensureGlobe();
+      renderMapMeta();
+      if (state.visible && globe && !document.hidden) globe.start();
+    }).finally(function () {
+      state.seedLoading = false;
+    });
+  }
+
   /* ---- globe ------------------------------------------------------------- */
+
+  /* ---- map engine and network hints -------------------------------------- */
+
+  var mapLibrePromise = null;
+
+  function addResourceHint(rel, href, crossOrigin) {
+    if (!href) return;
+    var key = rel + "|" + href;
+    var selector = 'link[data-radio-hint="' + key.replace(/"/g, "") + '"]';
+    if (document.querySelector(selector)) return;
+    var link = document.createElement("link");
+    link.rel = rel;
+    link.href = href;
+    link.setAttribute("data-radio-hint", key);
+    if (crossOrigin) link.crossOrigin = "anonymous";
+    document.head.appendChild(link);
+  }
+
+  function addMapResourceHints() {
+    addResourceHint("preconnect", "https://basemaps.cartocdn.com", true);
+    addResourceHint("preconnect", "https://tiles.basemaps.cartocdn.com", true);
+    addResourceHint("dns-prefetch", "https://basemaps.cartocdn.com");
+    addResourceHint("dns-prefetch", "https://tiles.basemaps.cartocdn.com");
+    addResourceHint("preconnect", "https://all.api.radio-browser.info", true);
+    addResourceHint("dns-prefetch", "https://all.api.radio-browser.info");
+  }
+
+  function loadMapLibre() {
+    if (window.maplibregl) {
+      state.mapReady = true;
+      return Promise.resolve(true);
+    }
+    if (mapLibrePromise) return mapLibrePromise;
+
+    addMapResourceHints();
+    if (!document.querySelector('link[data-maplibre-css]')) {
+      var css = document.createElement("link");
+      css.rel = "stylesheet";
+      css.href = MAPLIBRE_CSS;
+      css.setAttribute("data-maplibre-css", "");
+      document.head.appendChild(css);
+    }
+
+    mapLibrePromise = new Promise(function (resolve) {
+      var script = document.createElement("script");
+      script.src = MAPLIBRE_SRC;
+      script.async = true;
+      script.setAttribute("data-maplibre-js", "");
+      script.onload = function () {
+        state.mapReady = !!window.maplibregl;
+        if (state.started) {
+          ensureGlobe();
+          if (state.visible && globe && !document.hidden) {
+            globe.resize();
+            globe.start();
+          }
+        }
+        resolve(!!window.maplibregl);
+      };
+      script.onerror = function () {
+        mapLibrePromise = null;
+        resolve(false);
+      };
+      document.head.appendChild(script);
+    });
+    return mapLibrePromise;
+  }
 
   function isDarkTheme() {
     var theme = document.documentElement.dataset.theme || "";
@@ -461,6 +653,7 @@
     globe.setFavourites(store.favouriteIds());
     globe.setCurrent(state.current ? state.current.id : "");
     globe.setTheme(isDarkTheme());
+    globe.setPanelOpen(state.panelOpen);
   }
 
   function refreshGlobeCurrent() {
@@ -476,6 +669,29 @@
 
   /* ---- navigation -------------------------------------------------------- */
 
+  function invalidate(name) {
+    if (name === "browse") {
+      state.dirty.discover = true;
+      return;
+    }
+    if (Object.prototype.hasOwnProperty.call(state.dirty, name)) state.dirty[name] = true;
+  }
+
+  function refreshTab(name) {
+    state.dirty[name] = true;
+    if (state.visible && state.tab === name) renderTab(name, true);
+  }
+
+  function renderTab(name, force) {
+    if (!force && state.tab !== name) {
+      if (Object.prototype.hasOwnProperty.call(state.dirty, name)) state.dirty[name] = true;
+      return;
+    }
+    if (name === "favourites") renderFavourites();
+    else if (name === "search") renderSearchResults();
+    else renderDiscover();
+  }
+
   function setTab(name) {
     if (name !== "discover" && name !== "favourites" && name !== "search") return;
     state.tab = name;
@@ -488,69 +704,146 @@
     els.panels.forEach(function (panel) {
       panel.hidden = panel.dataset.radioPanel !== name;
     });
-    if (name === "discover") {
-      renderDiscover();
-      if (!state.catalog.globe.length && !state.loading.globe) loadGlobe(false);
-    } else if (name === "favourites") {
-      renderFavourites();
-    } else {
-      renderSearchResults();
+    renderTab(name, true);
+    if (name === "discover" && !state.catalog.globe.length &&
+        !state.loading.globe && !state.seedLoading) {
+      loadGlobe(false);
     }
   }
 
   function selectTab(name) {
-    openDrawer(name, { focus: false });
+    expandPanel(name, { focus: false });
   }
 
-  function openDrawer(name, options) {
+  function expandPanel(name, options) {
     var opts = options || {};
-    if (!els.drawer) return;
+    if (!els.panel) return;
     if (name && state.tab !== name) setTab(name);
 
-    var wasOpen = state.drawerOpen;
-    state.drawerOpen = true;
-    els.drawer.classList.add("is-open");
-    els.drawer.removeAttribute("inert");
-    els.drawer.setAttribute("aria-hidden", "false");
-    if (els.browse) els.browse.setAttribute("aria-expanded", "true");
-    document.body.classList.add("radio-drawer-open");
+    var wasOpen = state.panelOpen;
+    state.panelOpen = true;
+    els.panel.classList.add("is-open");
+    if (globe) globe.setPanelOpen(true);
+    if (els.panelBody) {
+      els.panelBody.removeAttribute("inert");
+      els.panelBody.setAttribute("aria-hidden", "false");
+    }
+    if (els.panelToggle) {
+      els.panelToggle.setAttribute("aria-expanded", "true");
+      els.panelToggle.setAttribute("aria-label", "Collapse station browser");
+      els.panelToggle.title = "Collapse station browser";
+    }
 
     if (!wasOpen) {
       var active = document.activeElement;
-      state.drawerOpener = active && active !== document.body &&
-        els.drawer.contains(active) === false ? active : null;
+      state.panelOpener = active && active !== document.body &&
+        els.panel.contains(active) === false ? active : null;
       if (opts.focus !== false) {
-        var target = els.drawer.querySelector(".radio-tab.is-active") || els.drawerClose;
+        var target = els.panel.querySelector(".radio-tab.is-active") || els.panelToggle;
         if (target) target.focus();
+      }
+    }
+    syncDockHeight();
+  }
+
+  function collapsePanel(options) {
+    var opts = options || {};
+    if (!els.panel) return;
+    var wasOpen = state.panelOpen;
+    state.panelOpen = false;
+    els.panel.classList.remove("is-open");
+    if (globe) globe.setPanelOpen(false);
+    if (els.panelBody) {
+      els.panelBody.setAttribute("aria-hidden", "true");
+      els.panelBody.setAttribute("inert", "");
+    }
+    if (els.panelToggle) {
+      els.panelToggle.setAttribute("aria-expanded", "false");
+      els.panelToggle.setAttribute("aria-label", "Expand station browser");
+      els.panelToggle.title = "Expand station browser";
+    }
+
+    var opener = state.panelOpener;
+    state.panelOpener = null;
+    if (wasOpen && opts.restoreFocus !== false) {
+      if (opener && document.contains(opener) && typeof opener.focus === "function") {
+        opener.focus();
+      } else if (els.panel.contains(document.activeElement)) {
+        var tab = els.panel.querySelector(".radio-tab.is-active");
+        if (tab) tab.focus();
       }
     }
   }
 
-  function closeDrawer(options) {
-    var opts = options || {};
-    if (!els.drawer) return;
-    var wasOpen = state.drawerOpen;
-    state.drawerOpen = false;
-    els.drawer.classList.remove("is-open");
-    els.drawer.setAttribute("aria-hidden", "true");
-    els.drawer.setAttribute("inert", "");
-    if (els.browse) els.browse.setAttribute("aria-expanded", "false");
-    document.body.classList.remove("radio-drawer-open");
+  function togglePanel() {
+    if (state.panelOpen) collapsePanel({ restoreFocus: false });
+    else expandPanel(state.tab, { focus: false });
+  }
 
-    var opener = state.drawerOpener;
-    state.drawerOpener = null;
-    if (wasOpen && opts.restoreFocus !== false && opener &&
-        document.contains(opener) && typeof opener.focus === "function") {
-      opener.focus();
+  /* The search field morphs out of the right-hand control column. */
+  function searchFieldOpen() {
+    return !!(els.searchSlot && els.searchSlot.classList.contains("is-open"));
+  }
+
+  function openSearchField() {
+    if (!els.searchSlot) return;
+    els.searchSlot.classList.add("is-open");
+    if (els.searchField) {
+      els.searchField.removeAttribute("inert");
+      els.searchField.setAttribute("aria-hidden", "false");
     }
+    if (els.searchToggle) {
+      els.searchToggle.setAttribute("aria-expanded", "true");
+      els.searchToggle.setAttribute("aria-label", "Close station search");
+      els.searchToggle.title = "Close search";
+    }
+    if (els.search) {
+      try { els.search.focus({ preventScroll: true }); }
+      catch (error) { els.search.focus(); }
+    }
+  }
+
+  function closeSearchField(restoreFocus) {
+    if (!searchFieldOpen()) return;
+    els.searchSlot.classList.remove("is-open");
+    if (els.searchField) {
+      els.searchField.setAttribute("aria-hidden", "true");
+      els.searchField.setAttribute("inert", "");
+    }
+    if (els.searchToggle) {
+      els.searchToggle.setAttribute("aria-expanded", "false");
+      els.searchToggle.setAttribute("aria-label", "Search stations");
+      els.searchToggle.title = "Search stations";
+      if (restoreFocus) els.searchToggle.focus();
+    }
+  }
+
+  /* Keep the browser panel stacked on the real dock height. */
+  function syncDockHeight() {
+    if (!els.player) return;
+    var height = 0;
+    if (!els.player.hidden) {
+      var rect = els.player.getBoundingClientRect();
+      height = rect && rect.height ? rect.height : els.player.offsetHeight;
+    }
+    document.documentElement.style.setProperty("--radio-dock-h", Math.round(height || 0) + "px");
   }
 
   function onRoute(event) {
     var view = event && event.detail ? event.detail.view : "";
     state.visible = view === "radio";
     if (state.visible) {
+      var wasStarted = state.started;
+      addMapResourceHints();
+      loadMapLibre();
       ensureInit();
       ensureGlobe();
+      if (state.globeFromSeed && !state.loading.globe) loadGlobe(true);
+      else if (wasStarted && !state.catalog.globe.length &&
+          !state.loading.globe && !state.seedLoading) {
+        /* The seed finished (or failed) while another view was open. */
+        loadGlobe(true);
+      }
       if (globe) {
         globe.resize();
         if (!document.hidden) globe.start();
@@ -562,10 +855,11 @@
       handleDeepLink();
     } else {
       if (globe) globe.stop();
-      closeDrawer({ restoreFocus: false });
+      closeSearchField(false);
+      collapsePanel({ restoreFocus: false });
       if (els.modal && els.modal.open) closeModal();
       if (els.sleepModal && els.sleepModal.open) els.sleepModal.close();
-      if (view === "player" && (state.playing || state.buffering)) player.pause();
+      if ((view === "player" || view === "podcast") && (state.playing || state.buffering)) player.pause();
     }
     syncChrome();
   }
@@ -575,15 +869,30 @@
     state.started = true;
     hydrate();
     renderAll();
-    if (!state.catalog.popular.length) loadPopular(false);
-    if (!state.catalog.tags.length || !state.catalog.countries.length || !state.catalog.languages.length) {
+    if (!state.catalog.popular.length || state.cacheStale.popular) loadPopular(false);
+    if (!state.catalog.tags.length || !state.catalog.countries.length ||
+        !state.catalog.languages.length || state.cacheStale.tags ||
+        state.cacheStale.countries || state.cacheStale.languages) {
       loadBrowse(false);
     }
-    if (!state.catalog.stats) loadStats(false);
+    if (!state.catalog.stats || state.cacheStale.stats) loadStats(false);
     ensureGlobe();
-    if (!state.catalog.globe.length) window.setTimeout(function () { loadGlobe(false); }, 250);
+
+    if (state.catalog.globe.length) {
+      /* Cached full globe: visible now. Refresh it only when stale. */
+      if (state.cacheStale.globe) window.setTimeout(function () { loadGlobe(false); }, 500);
+    } else {
+      /* A same-origin seed renders dots immediately; the live full directory
+         replaces it in the background. If the seed is unavailable the loader
+         falls back to a quick 320-station request first. */
+      loadSeed().finally(function () {
+        if (state.visible) loadGlobe(true);
+      });
+    }
+
     state.clockTimer = window.setInterval(function () {
       if (state.visible) updateSheetTime();
+      updateDockTime();
     }, 30000);
   }
 
@@ -605,7 +914,6 @@
         els.mapCount.textContent = "Live radio directory";
       }
     }
-    if (els.idleHint) els.idleHint.hidden = !!state.current;
   }
 
   function surpriseMe() {
@@ -628,6 +936,7 @@
 
   function renderDiscover() {
     if (!els.discover) return;
+    state.dirty.discover = false;
     clear(els.discover);
     var popular = state.catalog.popular;
     var tags = state.catalog.tags;
@@ -648,9 +957,11 @@
     popularSection.appendChild(sectionHead("Popular now", "Most-clicked stations on Radio Browser"));
     if (popular.length) {
       var row = node("div", "radio-card-row");
+      var popularFragment = document.createDocumentFragment();
       popular.slice(0, 20).forEach(function (station) {
-        row.appendChild(renderCard(station));
+        popularFragment.appendChild(renderCard(station));
       });
+      row.appendChild(popularFragment);
       popularSection.appendChild(row);
     } else if (state.loading.popular) {
       popularSection.appendChild(skeletonRow(4));
@@ -662,9 +973,11 @@
       var collectionSection = node("section", "radio-section");
       collectionSection.appendChild(sectionHead("Browse collections", "Genres and places worth getting lost in"));
       var collectionRow = node("div", "radio-collection-row");
+      var collectionFragment = document.createDocumentFragment();
       collections.forEach(function (collection, index) {
-        collectionRow.appendChild(renderCollection(collection, index));
+        collectionFragment.appendChild(renderCollection(collection, index));
       });
+      collectionRow.appendChild(collectionFragment);
       collectionSection.appendChild(collectionRow);
       els.discover.appendChild(collectionSection);
     }
@@ -692,6 +1005,7 @@
     } else if (!chips.length && state.errors.browse) {
       chipWrap.appendChild(node("span", "radio-inline-error", "Could not load this list."));
     } else {
+      var chipFragment = document.createDocumentFragment();
       chips.forEach(function (entry) {
         var chip = button("", "radio-chip");
         chip.appendChild(document.createTextNode(entry.name));
@@ -701,8 +1015,9 @@
           else if (state.browseTab === "countries") applyFilter({ countryCode: entry.code });
           else applyFilter({ language: entry.name });
         });
-        chipWrap.appendChild(chip);
+        chipFragment.appendChild(chip);
       });
+      chipWrap.appendChild(chipFragment);
     }
     browseSection.appendChild(chipWrap);
     if (state.errors.browse && (tags.length || countries.length || languages.length)) {
@@ -833,6 +1148,7 @@
 
   function renderFavourites() {
     if (!els.favourites) return;
+    state.dirty.favourites = false;
     clear(els.favourites);
     var favourites = store.favourites();
     if (!favourites.length) {
@@ -846,9 +1162,11 @@
     var section = node("section", "radio-section");
     section.appendChild(sectionHead("Your favourites", favourites.length + " station" + (favourites.length === 1 ? "" : "s")));
     var list = node("div", "radio-list");
+    var fragment = document.createDocumentFragment();
     favourites.forEach(function (station) {
-      list.appendChild(renderRow(station, favourites));
+      fragment.appendChild(renderRow(station, favourites));
     });
+    list.appendChild(fragment);
     section.appendChild(list);
     els.favourites.appendChild(section);
   }
@@ -857,6 +1175,7 @@
 
   function renderSearchResults() {
     if (!els.results) return;
+    state.dirty.search = false;
     syncSearchUi();
     clear(els.results);
 
@@ -885,9 +1204,11 @@
       var section = node("section", "radio-section");
       section.appendChild(sectionHead("Results", state.results.length + " stations"));
       var list = node("div", "radio-list");
+      var fragment = document.createDocumentFragment();
       state.results.forEach(function (station) {
-        list.appendChild(renderRow(station, state.results));
+        fragment.appendChild(renderRow(station, state.results));
       });
+      list.appendChild(fragment);
       section.appendChild(list);
       els.results.appendChild(section);
       return;
@@ -901,15 +1222,17 @@
       clearButton.addEventListener("click", function () {
         store.clearHistory();
         renderSearchResults();
-        renderDiscover();
+        invalidate("discover");
         showToast("Listening history cleared.");
       });
       head.appendChild(clearButton);
       recentSection.appendChild(head);
       var recentList = node("div", "radio-list");
+      var recentFragment = document.createDocumentFragment();
       recents.forEach(function (station) {
-        recentList.appendChild(renderRow(station, recents));
+        recentFragment.appendChild(renderRow(station, recents));
       });
+      recentList.appendChild(recentFragment);
       recentSection.appendChild(recentList);
       els.results.appendChild(recentSection);
     } else {
@@ -1072,9 +1395,11 @@
     var added = store.toggleFavourite(station);
     if (globe) globe.setFavourites(store.favouriteIds());
     notify(added ? "Added " + station.name + " to favourites." : "Removed " + station.name + " from favourites.");
-    renderDiscover();
-    renderFavourites();
-    if (state.tab === "search") renderSearchResults();
+    invalidate("discover");
+    invalidate("favourites");
+    invalidate("search");
+    renderTab(state.tab, true);
+    renderBar();
     updateSheetState();
   }
 
@@ -1148,16 +1473,24 @@
     timer.title = sleepLabel(state.sleepRemaining);
   }
 
+  function updateDockTime() {
+    if (!els.dockMetaValue) return;
+    var station = state.current;
+    if (!station || state.buffering || state.error) return;
+    els.dockMetaValue.textContent = Muzic.RadioTime.format(station) || "\u2014";
+    els.dockMetaValue.title = "Local time at " + stationPlace(station);
+  }
+
   function syncChrome() {
     var view = document.body.dataset.view || "home";
     var radioView = view === "radio";
     var hasStation = !!state.current;
-    var localMini = document.body.classList.contains("has-mini");
     var active = state.playing || state.buffering || !!state.error;
-    var show = radioView ? (hasStation || !localMini) : (view !== "player" && hasStation && active);
+    var show = radioView ? true : (view !== "player" && hasStation && active);
     if (els.player) els.player.hidden = !show;
     if (!show) closeVolumePopover(false);
     document.body.classList.toggle("has-radio", show);
+    syncDockHeight();
     window.dispatchEvent(new CustomEvent("muzic:radiochange", {
       detail: { visible: show, playing: state.playing, station: state.current }
     }));
@@ -1174,15 +1507,35 @@
     if (els.playerTitle) els.playerTitle.textContent = station ? station.name : "Live radio";
     if (els.playerSub) {
       var sub;
-      if (!station) sub = "No station selected";
+      if (!station) sub = "Pick a station on the globe";
       else if (state.error) sub = state.error;
       else if (state.buffering) sub = "Buffering\u2026";
-      else if (state.playing) sub = "LIVE \u00B7 " + stationPlace(station);
+      else if (state.playing) sub = "Live \u00B7 " + stationPlace(station);
       else sub = "Paused \u00B7 " + stationPlace(station);
       els.playerSub.textContent = sub;
+      els.playerSub.title = sub;
       els.playerSub.classList.toggle("is-error", !!state.error);
     }
     if (els.playerSpinner) els.playerSpinner.hidden = !state.buffering;
+    if (els.dockMeta) {
+      if (!station) {
+        els.dockMeta.hidden = true;
+      } else {
+        els.dockMeta.hidden = false;
+        var status = !!state.error || state.buffering;
+        if (els.dockMetaLabel) els.dockMetaLabel.textContent = status ? "Status" : "Local time";
+        if (els.dockMetaValue) {
+          var metaText = state.error ? "Stream error"
+            : state.buffering ? "Buffering\u2026"
+            : (Muzic.RadioTime.format(station) || "\u2014");
+          els.dockMetaValue.textContent = metaText;
+          els.dockMetaValue.classList.toggle("is-error", !!state.error);
+          els.dockMetaValue.title = state.error ? state.error
+            : state.buffering ? "Buffering\u2026"
+            : "Local time at " + stationPlace(station);
+        }
+      }
+    }
     if (els.playerControls) {
       var toggle = els.playerControls.querySelector('[data-radio-action="toggle"]');
       if (toggle) {
@@ -1202,6 +1555,25 @@
       if (next) next.disabled = !queueReady;
       var stop = els.playerControls.querySelector('[data-radio-action="stop"]');
       if (stop) stop.disabled = !station;
+
+      var favourite = els.playerControls.querySelector('[data-radio-action="favourite"]');
+      if (favourite) {
+        var isFavourite = !!station && store.isFavourite(station.id);
+        clear(favourite);
+        favourite.appendChild(icon("heart", isFavourite ? "icon--fill" : ""));
+        favourite.classList.toggle("is-on", isFavourite);
+        favourite.setAttribute("aria-pressed", isFavourite ? "true" : "false");
+        favourite.disabled = !station;
+        favourite.setAttribute("aria-label",
+          isFavourite ? "Remove station from favourites" : "Add station to favourites");
+        favourite.title = isFavourite ? "Remove from favourites" : "Favourite";
+      }
+
+      var locate = els.playerControls.querySelector('[data-radio-action="locate"]');
+      if (locate) {
+        locate.disabled = !station || station.lat === null || station.lat === undefined ||
+          station.lon === null || station.lon === undefined;
+      }
       updateSleepButton();
     }
     els.player.classList.toggle("is-playing", state.playing);
@@ -1209,13 +1581,12 @@
     els.player.classList.toggle("has-error", !!state.error);
     updateVolumeUI();
     syncChrome();
+    syncDockHeight();
   }
 
   function renderAll() {
     renderMapMeta();
-    renderDiscover();
-    renderFavourites();
-    renderSearchResults();
+    renderTab(state.tab, true);
     renderBar();
     updateSheetState();
   }
@@ -1617,6 +1988,19 @@
   /* ---- events ------------------------------------------------------------ */
 
   function bind() {
+    /* Warm the map engine and station seed only when a visitor is clearly
+       heading to the radio room — never on ordinary home/player page loads. */
+    document.querySelectorAll('a[href="#/radio"], [data-nav="radio"]').forEach(function (link) {
+      var warm = function () {
+        addMapResourceHints();
+        loadMapLibre();
+        prefetchSeed();
+      };
+      link.addEventListener("pointerenter", warm, { once: true });
+      link.addEventListener("focus", warm, { once: true });
+      link.addEventListener("touchstart", warm, { once: true, passive: true });
+    });
+
     els.tabs.forEach(function (tab, index) {
       tab.addEventListener("click", function () { selectTab(tab.dataset.radioTab); });
       tab.addEventListener("keydown", function (event) {
@@ -1634,7 +2018,7 @@
 
     if (els.search) {
       els.search.addEventListener("input", function () {
-        if (!state.drawerOpen || state.tab !== "search") openDrawer("search", { focus: false });
+        if (!state.panelOpen || state.tab !== "search") expandPanel("search", { focus: false });
         state.filters.query = els.search.value.trim();
         if (state.searchTimer) {
           window.clearTimeout(state.searchTimer);
@@ -1670,30 +2054,27 @@
 
     if (els.surprise) els.surprise.addEventListener("click", surpriseMe);
 
-    if (els.browse) {
-      els.browse.addEventListener("click", function () {
-        openDrawer("discover");
+    if (els.searchToggle) {
+      els.searchToggle.addEventListener("click", function () {
+        if (searchFieldOpen()) closeSearchField(true);
+        else openSearchField();
       });
     }
 
-    if (els.drawerClose) {
-      els.drawerClose.addEventListener("click", function () {
-        closeDrawer();
+    if (els.searchClose) {
+      els.searchClose.addEventListener("click", function () {
+        closeSearchField(true);
       });
     }
 
-    if (els.searchWrap && els.search) {
-      els.searchWrap.addEventListener("click", function (event) {
-        if (event.target.closest && event.target.closest(".radio-search-clear")) return;
-        els.search.focus();
-      });
-    }
+    document.addEventListener("pointerdown", function (event) {
+      if (!searchFieldOpen()) return;
+      if (els.searchSlot && els.searchSlot.contains(event.target)) return;
+      closeSearchField(false);
+    }, true);
 
-    if (els.searchClear) {
-      els.searchClear.addEventListener("click", function () {
-        resetSearch();
-        if (els.search) els.search.focus();
-      });
+    if (els.panelToggle) {
+      els.panelToggle.addEventListener("click", togglePanel);
     }
 
     if (els.zoomIn) {
@@ -1730,9 +2111,14 @@
       if (event.key !== "Escape" || event.defaultPrevented) return;
       if (els.modal && els.modal.open) return;
       if (els.sleepModal && els.sleepModal.open) return;
-      if (!state.drawerOpen) return;
+      if (searchFieldOpen()) {
+        event.preventDefault();
+        closeSearchField(true);
+        return;
+      }
+      if (!state.panelOpen) return;
       event.preventDefault();
-      closeDrawer();
+      collapsePanel();
     });
 
     if (els.playerControls) {
@@ -1749,6 +2135,18 @@
           player.previous();
         } else if (name === "next") {
           player.next(true);
+        } else if (name === "favourite") {
+          if (state.current) toggleFavourite(state.current);
+        } else if (name === "locate") {
+          if (!state.current) return;
+          if (document.body.dataset.view === "radio") {
+            flyToStation(state.current);
+          } else {
+            var target = state.current;
+            if (Muzic.Router && typeof Muzic.Router.go === "function") Muzic.Router.go("radio");
+            else window.location.hash = "#/radio";
+            window.setTimeout(function () { flyToStation(target); }, 180);
+          }
         } else if (name === "volume") {
           if (volumeOpen()) closeVolumePopover(true);
           else openVolumePopover();
@@ -1835,9 +2233,10 @@
         if (document.body.dataset.view === "radio") {
           document.title = station.name + " \u2014 MUZIC live radio";
         }
-        if (state.drawerOpen && state.activeModal !== "station") {
-          closeDrawer({ restoreFocus: false });
+        if (state.panelOpen && state.activeModal !== "station") {
+          collapsePanel({ restoreFocus: false });
         }
+        if (state.activeModal !== "station") closeSearchField(false);
       } else {
         refreshGlobeCurrent();
         if (document.body.dataset.view === "radio") document.title = "MUZIC \u2014 live radio";
@@ -1850,8 +2249,8 @@
       updateSheetState();
       renderMapMeta();
       renderBar();
-      renderSearchResults();
-      renderFavourites();
+      refreshTab("search");
+      refreshTab("favourites");
     });
 
     player.addEventListener("state", function (event) {
@@ -1887,9 +2286,18 @@
     window.addEventListener("muzic:localplay", function () {
       if (state.playing || state.buffering) player.pause();
     });
+    window.addEventListener("muzic:podcastchange", function (event) {
+      if (event && event.detail && event.detail.playing &&
+          (state.playing || state.buffering)) player.pause();
+    });
     window.addEventListener("resize", function () {
       if (globe) globe.resize();
+      syncDockHeight();
     }, { passive: true });
+    if (window.ResizeObserver && els.player) {
+      var dockObserver = new ResizeObserver(function () { syncDockHeight(); });
+      dockObserver.observe(els.player);
+    }
     document.addEventListener("visibilitychange", function () {
       if (!globe) return;
       if (document.hidden) globe.stop();
