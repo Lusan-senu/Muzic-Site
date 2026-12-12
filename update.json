@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "versionCode": 3,
-  "versionName": "1.0.2",
+  "versionCode": 4,
+  "versionName": "1.0.3",
   "minSdk": 26,
   "releasedAt": "12 December 2026",
   "headline": "More control over your sound, faster radio and a smarter sleep timer.",
