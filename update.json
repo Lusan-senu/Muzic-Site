@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "versionCode": 3,
+  "versionName": "1.0.2",
+  "minSdk": 26,
+  "releasedAt": "12 December 2026",
+  "headline": "More control over your sound, faster radio and a smarter sleep timer.",
+  "highlights": [
+    "The equalizer gains a compressor, stereo-width and channel tools, with a ReplayGain safety ceiling to keep loud tracks clean.",
+    "Artist pages now show featured tracks and let you sort the full song list.",
+    "Internet radio opens from a saved cache first, then refreshes stations in the background.",
+    "The sleep timer can stop at the end of the current track and remembers your choice.",
+    "Cover flow supports multi-select, and profiles load with a smoother skeleton.",
+    "MUZIC can now check for updates and browse a full release history from About."
+  ],
+  "playUrl": "https://play.google.com/store/apps/details?id=com.muzic.player"
+}
