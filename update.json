@@ -1,16 +1,17 @@
 {
   "schemaVersion": 1,
-  "versionCode": 4,
-  "versionName": "1.0.3",
+  "versionCode": 5,
+  "versionName": "1.0.4",
   "minSdk": 26,
-  "releasedAt": "13 December 2026",
-  "headline": "A clearer plan experience, a warmer thank-you and a redesigned About screen.",
+  "releasedAt": "14 December 2026",
+  "headline": "Quick search, smoother settings motion and a redesigned Now Playing.",
   "highlights": [
-    "The Your Plan sheet thanks lifetime Pro owners with an animated thank-you moment.",
-    "Pro owners can still open the complete feature list from one button.",
-    "The Settings plan card has a new Metro look and appears once after purchase; it then lives in About.",
-    "The About creator section is more compact, with the portrait beside the info and an animated grid effect.",
-    "Plan and release copy is localized in English, Spanish, Hindi and Chinese."
+    "Circular quick search jumps to an album, artist, genre or song by letter.",
+    "The matching row blinks after a jump so you can spot it.",
+    "Now Playing presets have a clearer order for art, song info, controls and the text line.",
+    "The text line can show lyrics, the next song or file info; long-press it to switch.",
+    "Settings panels open and close with Metro continuum transitions.",
+    "Fixed an exited settings page fighting its own slide-out animation."
   ],
   "playUrl": "https://play.google.com/store/apps/details?id=com.muzic.player"
 }
