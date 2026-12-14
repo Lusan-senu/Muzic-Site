@@ -1,17 +1,17 @@
 {
   "schemaVersion": 1,
-  "versionCode": 5,
-  "versionName": "1.0.4",
+  "versionCode": 6,
+  "versionName": "1.0.5",
   "minSdk": 26,
   "releasedAt": "14 December 2026",
-  "headline": "Quick search, smoother settings motion and a redesigned Now Playing.",
+  "headline": "Faster cold starts, lighter memory use and a preview of the iPod-style player.",
   "highlights": [
-    "Circular quick search jumps to an album, artist, genre or song by letter.",
-    "The matching row blinks after a jump so you can spot it.",
-    "Now Playing presets have a clearer order for art, song info, controls and the text line.",
-    "The text line can show lyrics, the next song or file info; long-press it to switch.",
-    "Settings panels open and close with Metro continuum transitions.",
-    "Fixed an exited settings page fighting its own slide-out animation."
+    "The startup spinner is gone; the app shell appears immediately.",
+    "Playback and artwork setup now starts after the first frame, so cold starts feel faster.",
+    "Artist images load only when you open the Artists tab.",
+    "The Now Playing text line keeps a steady height while its text rolls.",
+    "The player look picker previews an upcoming iPod-style player.",
+    "Artwork and lyrics caches are trimmed when Android is low on memory."
   ],
   "playUrl": "https://play.google.com/store/apps/details?id=com.muzic.player"
 }
