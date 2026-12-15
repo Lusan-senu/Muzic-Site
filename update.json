@@ -1,17 +1,16 @@
 {
   "schemaVersion": 1,
-  "versionCode": 6,
-  "versionName": "1.0.5",
+  "versionCode": 7,
+  "versionName": "1.0.6",
   "minSdk": 26,
-  "releasedAt": "14 December 2026",
-  "headline": "Faster cold starts, lighter memory use and a preview of the iPod-style player.",
+  "releasedAt": "16 December 2026",
+  "headline": "Folder-based library access, connected devices and playback fixes.",
   "highlights": [
-    "The startup spinner is gone; the app shell appears immediately.",
-    "Playback and artwork setup now starts after the first frame, so cold starts feel faster.",
-    "Artist images load only when you open the Artists tab.",
-    "The Now Playing text line keeps a steady height while its text rolls.",
-    "The player look picker previews an upcoming iPod-style player.",
-    "Artwork and lyrics caches are trimmed when Android is low on memory."
+    "Choose exactly which folders MUZIC scans, with options to exclude folders you don't want.",
+    "A new Connected Devices hub lets you cast music and switch audio outputs from one place.",
+    "Bluetooth device rows show battery levels and clearer connection states.",
+    "Shuffle order and the visible queue now stay in sync while you listen.",
+    "Folder access, playback and metadata editing are more reliable."
   ],
   "playUrl": "https://play.google.com/store/apps/details?id=com.muzic.player"
 }
